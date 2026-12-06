@@ -16,7 +16,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J8 | Prompt vers carte (LLM) | Fusionne dans dev | #11 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J9 | Questions libres | Fusionne dans dev | #12 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J10 | Cartes interactives | Fusionne dans dev | #13 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J11 | Fonctions couple | PR ouverte | #14 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
+| J11 | Fonctions couple | Fusionne dans dev | #14 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J12 | Synchro bancaire auto | A faire | - | - | |
 | J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
 
