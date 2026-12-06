@@ -5,7 +5,10 @@ import Database from 'better-sqlite3';
 import { expect, test } from 'vitest';
 import { cardSchema, cardsSchema } from '../../../shared/src/card.ts';
 import type { CardInput } from '../../../shared/src/card.ts';
-import { buildApp } from '../app.ts';
+import {
+  authenticatedInject,
+  makeTestApp,
+} from '../../../fixtures/test-session.ts';
 import { openAppDatabase } from './card-routes.ts';
 
 const now = () => new Date('2025-02-01T10:00:00Z');
@@ -27,13 +30,14 @@ const input: CardInput = {
 test('cards survive restart and invalid reorders leave the stored order intact', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'actual-reader-cards-'));
   const databaseFile = join(directory, 'app.sqlite');
-  let app = await buildApp({ databaseFile, now, demo: true });
+  let app = await makeTestApp({ databaseFile, now, demo: true });
 
   try {
-    const empty = await app.inject('/api/cards');
+    let inject = await authenticatedInject(app);
+    const empty = await inject('/api/cards');
     expect(empty.headers['x-actual-reader-demo']).toBe('true');
     expect(empty.json()).toEqual([]);
-    const created = await app.inject({
+    const created = await inject({
       method: 'POST',
       url: '/api/cards',
       payload: input,
@@ -46,7 +50,7 @@ test('cards survive restart and invalid reorders leave the stored order intact',
       createdAt: now().toISOString(),
     });
 
-    const another = await app.inject({
+    const another = await inject({
       method: 'POST',
       url: '/api/cards',
       payload: { ...input, title: 'Carte suivante' },
@@ -59,7 +63,7 @@ test('cards survive restart and invalid reorders leave the stored order intact',
       title: 'Carte modifiée',
       spec: { ...input.spec, kind: 'table' },
     };
-    const updated = await app.inject({
+    const updated = await inject({
       method: 'PUT',
       url: `/api/cards/${first.id}`,
       payload: edit,
@@ -76,7 +80,7 @@ test('cards survive restart and invalid reorders leave the stored order intact',
       [first.id, first.id],
       [first.id, 'missing'],
     ]) {
-      const invalid = await app.inject({
+      const invalid = await inject({
         method: 'POST',
         url: '/api/cards/reorder',
         payload: { ids },
@@ -86,11 +90,11 @@ test('cards survive restart and invalid reorders leave the stored order intact',
     }
     expect(
       cardsSchema
-        .parse((await app.inject('/api/cards')).json())
+        .parse((await inject('/api/cards')).json())
         .map(({ id }) => id),
     ).toEqual([first.id, second.id]);
 
-    const reordered = await app.inject({
+    const reordered = await inject({
       method: 'POST',
       url: '/api/cards/reorder',
       payload: { ids: [second.id, first.id] },
@@ -106,8 +110,9 @@ test('cards survive restart and invalid reorders leave the stored order intact',
     ]);
 
     await app.close();
-    app = await buildApp({ databaseFile, now });
-    const reopened = cardsSchema.parse((await app.inject('/api/cards')).json());
+    app = await makeTestApp({ databaseFile, now });
+    inject = await authenticatedInject(app);
+    const reopened = cardsSchema.parse((await inject('/api/cards')).json());
     expect(reopened.map(({ title }) => title)).toEqual([
       'Carte suivante',
       'Carte modifiée',
@@ -116,19 +121,19 @@ test('cards survive restart and invalid reorders leave the stored order intact',
     expect(reopened[1].spec.kind).toBe('table');
 
     expect(
-      (await app.inject({ method: 'DELETE', url: `/api/cards/${first.id}` }))
+      (await inject({ method: 'DELETE', url: `/api/cards/${first.id}` }))
         .statusCode,
     ).toBe(204);
-    const missing = await app.inject({
+    const missing = await inject({
       method: 'DELETE',
       url: `/api/cards/${first.id}`,
     });
     expect(missing.statusCode).toBe(404);
     expect(missing.json().error.code).toBe('NOT_FOUND');
-    expect(
-      cardsSchema.parse((await app.inject('/api/cards')).json()),
-    ).toHaveLength(1);
-    const invalid = await app.inject({
+    expect(cardsSchema.parse((await inject('/api/cards')).json())).toHaveLength(
+      1,
+    );
+    const invalid = await inject({
       method: 'POST',
       url: '/api/cards',
       payload: { ...input, title: '' },
@@ -148,11 +153,11 @@ test('a failed migration rolls back its schema changes and recorded versions', a
     const migrations = join(directory, 'migrations');
     await mkdir(migrations);
     await writeFile(
-      join(migrations, '002-probe.sql'),
+      join(migrations, '003-probe.sql'),
       'CREATE TABLE rollback_probe (id INTEGER);',
     );
     await writeFile(
-      join(migrations, '003-invalid.sql'),
+      join(migrations, '004-invalid.sql'),
       'CREATE TABLE invalid (',
     );
     expect(() => openAppDatabase(file, migrations)).toThrow();
@@ -163,7 +168,7 @@ test('a failed migration rolls back its schema changes and recorded versions', a
         db
           .prepare('SELECT version FROM schema_migrations ORDER BY version')
           .all(),
-      ).toEqual([{ version: 1 }]);
+      ).toEqual([{ version: 1 }, { version: 2 }]);
       expect(
         db
           .prepare('SELECT name FROM sqlite_master WHERE name = ?')

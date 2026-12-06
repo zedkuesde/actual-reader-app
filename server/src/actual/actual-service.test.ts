@@ -1,5 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { buildApp } from '../app.ts';
+import {
+  authenticatedInject,
+  makeTestApp,
+} from '../../../fixtures/test-session.ts';
 import { ActualService } from './actual-service.ts';
 import { FakeActualClient } from './fake-actual-client.ts';
 
@@ -61,12 +64,13 @@ test('sync and read are serialized, and the cache expires on the injected clock'
 test('metadata in demo uses fixtures and counts each normalized tag once per transaction', async () => {
   vi.stubEnv('DEMO', undefined);
   vi.stubEnv('ACTUAL_SERVER_URL', 'invalid-server-url');
-  const app = await buildApp();
+  const app = await makeTestApp();
   try {
-    const accounts = await app.inject('/api/meta/accounts');
-    const categories = await app.inject('/api/meta/categories');
-    const payees = await app.inject('/api/meta/payees');
-    const tags = await app.inject('/api/meta/tags');
+    const inject = await authenticatedInject(app);
+    const accounts = await inject('/api/meta/accounts');
+    const categories = await inject('/api/meta/categories');
+    const payees = await inject('/api/meta/payees');
+    const tags = await inject('/api/meta/tags');
 
     expect([
       accounts.statusCode,
@@ -111,12 +115,13 @@ test('a sync failure is sanitized, and health and later reads stay available', a
   );
   const close = vi.spyOn(fake, 'close');
   const makeActualClient = vi.fn(() => fake);
-  const app = await buildApp({ makeActualClient });
+  const app = await makeTestApp({ makeActualClient });
   try {
     expect((await app.inject('/healthz')).statusCode).toBe(200);
     expect(makeActualClient).not.toHaveBeenCalled();
 
-    const failed = await app.inject('/api/meta/accounts');
+    const inject = await authenticatedInject(app);
+    const failed = await inject('/api/meta/accounts');
     expect(failed.statusCode).toBe(503);
     expect(failed.json()).toEqual({
       error: {
@@ -124,7 +129,7 @@ test('a sync failure is sanitized, and health and later reads stay available', a
         message: 'Actual est indisponible. Réessayez plus tard.',
       },
     });
-    expect((await app.inject('/api/meta/accounts')).statusCode).toBe(200);
+    expect((await inject('/api/meta/accounts')).statusCode).toBe(200);
   } finally {
     await app.close();
   }

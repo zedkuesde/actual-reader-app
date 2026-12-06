@@ -4,14 +4,18 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { build } from 'vite';
-import { buildApp } from '../../server/src/app.ts';
+import {
+  makeTestApp,
+  testName,
+  testPassword,
+} from '../../fixtures/test-session.ts';
 import { FakeActualClient } from '../../server/src/actual/fake-actual-client.ts';
 
 test('créer, modifier puis supprimer une carte depuis le tableau de bord', async ({
   page,
 }) => {
   const directory = await mkdtemp(join(tmpdir(), 'actual-reader-playwright-'));
-  let app: Awaited<ReturnType<typeof buildApp>> | undefined;
+  let app: Awaited<ReturnType<typeof makeTestApp>> | undefined;
   try {
     const webRoot = join(directory, 'web');
     await build({
@@ -19,7 +23,7 @@ test('créer, modifier puis supprimer une carte depuis le tableau de bord', asyn
       logLevel: 'error',
       build: { outDir: webRoot },
     });
-    app = await buildApp({
+    app = await makeTestApp({
       databaseFile: join(directory, 'app.sqlite'),
       serveWeb: true,
       webRoot,
@@ -29,6 +33,18 @@ test('créer, modifier puis supprimer une carte depuis le tableau de bord', asyn
     const url = await app.listen({ host: '127.0.0.1', port: 0 });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(url);
+    await expect(
+      page.getByRole('heading', { name: 'Connexion' }),
+    ).toBeVisible();
+    await expect(page.locator('header')).toHaveCSS(
+      'background-color',
+      'rgb(255, 255, 255)',
+    );
+    await page.getByLabel('Nom', { exact: true }).fill(testName);
+    await page.getByLabel('Mot de passe').fill(testPassword);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page.getByText('Mode démo')).toBeVisible();
+    await page.reload();
     await expect(page.getByText('Mode démo')).toBeVisible();
     await page.getByRole('button', { name: 'Ajouter une carte' }).click();
     await page.getByRole('textbox', { name: 'Titre' }).fill('Carte fictive');
@@ -75,6 +91,10 @@ test('créer, modifier puis supprimer une carte depuis le tableau de bord', asyn
     await updated.getByRole('button', { name: 'Supprimer' }).click();
     await expect(page.getByText('Aucune carte pour le moment.')).toBeVisible();
     await expect(updated).toHaveCount(0);
+    await page.getByRole('button', { name: 'Se déconnecter' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Connexion' }),
+    ).toBeVisible();
   } finally {
     try {
       await app?.close();
