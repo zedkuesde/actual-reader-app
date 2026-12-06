@@ -6,7 +6,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | Jalon | Titre | Statut | PR | Date | Notes |
 |---|---|---|---|---|---|
 | J0 | Acces et test de l'API (humain) | A faire | - | - | docs/API_TEST.md |
-| J1 | Squelette, CI, Docker | En cours | - | 2026-12-06 | Contrôles locaux réussis, CI GitHub à exécuter. |
+| J1 | Squelette, CI, Docker | PR ouverte | #4 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J2 | Couche Actual (lecture) | A faire | - | - | |
 | J3 | Moteur de requetes | A faire | - | - | |
 | J4 | Cartes et dashboard | A faire | - | - | |
@@ -27,7 +27,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] `GET /healthz` renvoie 200 et le corps contractuel (test).
 - [x] [AUTO] Construction Docker en plusieurs étapes, utilisateur non root.
 - [x] [AUTO] Workflow GitHub Actions : lint, types, test, build, gitleaks, Docker, audit non bloquant.
-- [ ] [AUTO] CI GitHub verte sur la PR.
+- [x] [AUTO] CI GitHub verte sur la PR.
 
 ## Validations humaines
 
@@ -42,4 +42,4 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 
 ## Points ouverts
 
-- J1 : `npm test` avant le jalon échoue faute de script initial. La suite est créée dans J1.
+- J1 : `npm test` avant le jalon échouait faute de script initial ; la suite est créée et la CI est verte.
