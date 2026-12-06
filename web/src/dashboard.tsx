@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -28,7 +28,11 @@ import {
   cardsSchema,
 } from '../../shared/src/card.ts';
 import type { Card, CardInput, PromptDoc } from '../../shared/src/card.ts';
-import { defaultGroupBy, specFromMentions } from '../../shared/src/prompt.ts';
+import { defaultGroupBy } from '../../shared/src/prompt.ts';
+import {
+  describeQuerySpec,
+  promptCompileResponseSchema,
+} from '../../shared/src/prompt-compile.ts';
 import {
   queryResultSchema,
   querySpecSchema,
@@ -354,13 +358,20 @@ function CardEditor({ card, onSave, onClose }: EditorProps) {
   const [json, setJson] = useState(
     JSON.stringify(card?.spec ?? emptySpec, null, 2),
   );
-  const [preview, setPreview] = useState<QuerySpec>();
+  const [preview, setPreview] = useState<{
+    spec: QuerySpec;
+    description: string;
+  }>();
+  const [kindOverride, setKindOverride] = useState<QuerySpec['kind']>();
+  const [generating, setGenerating] = useState(false);
+  const compileRequest = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [catalog, setCatalog] = useState<MentionCatalog>();
   const [catalogError, setCatalogError] = useState(false);
   const [catalogAttempt, setCatalogAttempt] = useState(0);
   const spec = draftSpec(json);
+  useEffect(() => () => compileRequest.current?.abort(), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -378,24 +389,57 @@ function CardEditor({ card, onSave, onClose }: EditorProps) {
     return () => controller.abort();
   }, [catalogAttempt]);
 
-  function generate() {
+  function clearPreview() {
+    compileRequest.current?.abort();
+    compileRequest.current = null;
+    setGenerating(false);
+    setPreview(undefined);
+  }
+
+  async function generate() {
+    clearPreview();
+    const controller = new AbortController();
+    compileRequest.current = controller;
+    setGenerating(true);
+    setError(undefined);
     try {
-      const generated = specFromMentions(
-        prompt,
-        spec?.kind ?? card?.spec.kind ?? 'stat',
+      const compiled = await parseResponse(
+        await request(
+          '/api/prompt/compile',
+          'POST',
+          { promptDoc: prompt },
+          controller.signal,
+        ),
+        promptCompileResponseSchema,
       );
+      if (controller.signal.aborted) return;
+      const generated =
+        kindOverride && kindOverride !== compiled.spec.kind
+          ? {
+              ...compiled.spec,
+              kind: kindOverride,
+              groupBy: compiled.spec.groupBy ?? defaultGroupBy(kindOverride),
+            }
+          : compiled.spec;
       setJson(JSON.stringify(generated, null, 2));
-      setPreview(generated);
-      setError(undefined);
-    } catch {
-      setError(
-        'Une mention ne peut pas être utilisée. Vérifiez la période et les filtres.',
-      );
+      const description =
+        generated === compiled.spec
+          ? compiled.description
+          : describeQuerySpec(generated);
+      setPreview({ spec: generated, description });
+    } catch (failure) {
+      if (!controller.signal.aborted) setError(messageOf(failure));
+    } finally {
+      if (compileRequest.current === controller) {
+        compileRequest.current = null;
+        setGenerating(false);
+      }
     }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (generating) return;
     const parsed = cardInputSchema.safeParse({
       title,
       prompt,
@@ -439,7 +483,7 @@ function CardEditor({ card, onSave, onClose }: EditorProps) {
               catalog={catalog}
               onChange={(next) => {
                 setPrompt(next);
-                setPreview(undefined);
+                clearPreview();
               }}
             />
           ) : (
@@ -465,9 +509,10 @@ function CardEditor({ card, onSave, onClose }: EditorProps) {
             onChange={(event) => {
               if (!spec) return;
               const kind = querySpecSchema.shape.kind.parse(event.target.value);
+              setKindOverride(kind);
               const groupBy = spec.groupBy ?? defaultGroupBy(kind);
               setJson(JSON.stringify({ ...spec, kind, groupBy }, null, 2));
-              setPreview(undefined);
+              clearPreview();
             }}
           >
             {!spec && <option value="">JSON invalide</option>}
@@ -489,7 +534,8 @@ function CardEditor({ card, onSave, onClose }: EditorProps) {
               spellCheck={false}
               onChange={(event) => {
                 setJson(event.target.value);
-                setPreview(undefined);
+                setKindOverride(undefined);
+                clearPreview();
               }}
             />
           </label>
@@ -499,17 +545,28 @@ function CardEditor({ card, onSave, onClose }: EditorProps) {
             {error}
           </p>
         )}
+        {generating && <p role="status">Génération de la carte…</p>}
         <div className="actions">
-          <button type="button" disabled={busy} onClick={generate}>
+          <button
+            type="button"
+            disabled={busy || generating}
+            onClick={generate}
+          >
             Générer
           </button>
-          <button type="submit" className="primary" disabled={busy}>
+          <button
+            type="submit"
+            className="primary"
+            disabled={busy || generating}
+          >
             Enregistrer
           </button>
           <button
             type="button"
-            disabled={!spec || busy}
-            onClick={() => setPreview(spec)}
+            disabled={!spec || busy || generating}
+            onClick={() =>
+              spec && setPreview({ spec, description: describeQuerySpec(spec) })
+            }
           >
             Afficher l’aperçu
           </button>
@@ -521,7 +578,8 @@ function CardEditor({ card, onSave, onClose }: EditorProps) {
       {preview && (
         <div className="preview">
           <h2>Aperçu</h2>
-          <QueryValue spec={preview} />
+          <p>{preview.description}</p>
+          <QueryValue spec={preview.spec} />
         </div>
       )}
     </section>
