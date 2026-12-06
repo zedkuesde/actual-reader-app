@@ -1,0 +1,33 @@
+FROM node:26.13.1-bookworm-slim AS build
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends g++ make python3 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY package.json package-lock.json tsconfig.json ./
+COPY shared/package.json shared/
+COPY server/package.json server/
+COPY web/package.json web/
+RUN npm ci
+
+COPY server/src/ server/src/
+COPY web/index.html web/
+RUN npm run build && npm prune --omit=dev
+
+FROM node:26.13.1-bookworm-slim AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends wget \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=build /app/package.json /app/package-lock.json ./
+COPY --from=build /app/node_modules/ node_modules/
+COPY --from=build /app/dist/server/src/app.js dist/server/src/app.js
+COPY --from=build /app/web/dist/ web/dist/
+
+USER node
+EXPOSE 3000
+CMD ["node", "dist/server/src/app.js", "--serve-web"]
