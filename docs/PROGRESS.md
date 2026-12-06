@@ -7,7 +7,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 |---|---|---|---|---|---|
 | J0 | Acces et test de l'API (humain) | A faire | - | - | docs/API_TEST.md |
 | J1 | Squelette, CI, Docker | Fusionne dans dev | #4 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J2 | Couche Actual (lecture) | En cours | - | 2026-12-06 | Contrôles locaux réussis, CI GitHub à exécuter. |
+| J2 | Couche Actual (lecture) | PR ouverte | #5 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J3 | Moteur de requetes | A faire | - | - | |
 | J4 | Cartes et dashboard | A faire | - | - | |
 | J5 | Securite applicative | A faire | - | - | |
@@ -37,7 +37,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Routes `/api/meta/*` conformes aux contrats.
 - [x] [AUTO] Test statique bloquant les imports d'écriture du SDK Actual.
 - [x] [AUTO] Commandes locales et construction Docker réussies.
-- [ ] [AUTO] CI GitHub verte sur la PR.
+- [x] [AUTO] CI GitHub verte sur la PR.
 
 ## Validations humaines
 
