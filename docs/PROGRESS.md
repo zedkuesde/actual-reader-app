@@ -15,8 +15,8 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J7 | Editeur de prompt guide | Fusionne dans dev | #10 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J8 | Prompt vers carte (LLM) | Fusionne dans dev | #11 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J9 | Questions libres | Fusionne dans dev | #12 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J10 | Cartes interactives | PR ouverte | #13 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J11 | Fonctions couple | A faire | - | - | |
+| J10 | Cartes interactives | Fusionne dans dev | #13 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
+| J11 | Fonctions couple | PR ouverte | #14 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J12 | Synchro bancaire auto | A faire | - | - | |
 | J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
 
@@ -114,6 +114,15 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Commandes locales et construction Docker réussies.
 - [x] [AUTO] CI GitHub verte sur la PR.
 
+## J11 - Fonctions couple
+
+- [x] [AUTO] Salaires, charges, règle, exemples chiffrés et propriété d’arrondi.
+- [x] [AUTO] Dépenses enregistrées depuis une transaction existante, part et payeur.
+- [x] [AUTO] Remboursements tiers suivis séparément jusqu’à réception.
+- [x] [AUTO] Report appliqué une fois, confirmation et historique persistants.
+- [x] [AUTO] Authentification, CSRF, commandes locales et construction Docker.
+- [x] [AUTO] CI GitHub verte sur la PR.
+
 ## Validations humaines
 
 | Jalon | Verification                                                          | Fait |
@@ -131,6 +140,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J8    | Essayer dix prompts avec le vrai modèle et noter les résultats.       | Non  |
 | J9    | Vérifier cinq questions libres sur les données réelles.               | Non  |
 | J10   | Vérifier l'ergonomie du panneau de transactions sur mobile et bureau. | Non  |
+| J11   | Valider la règle de répartition avec Mathilde.                        | Non  |
 
 ## Decisions
 
@@ -162,6 +172,9 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - J9 : quatre traitements simultanés et 45 secondes de délai HTTP. Le total porte sur toutes les transactions retenues, avec 200 lignes de détail au maximum.
 - J10 : `segment` et `sort` sont des paramètres d'URL optionnels. Le corps et la réponse de `POST /api/transactions` gardent leur format contractuel. Une clé de segment vide sélectionne le groupe sans valeur.
 - J10 : la liste utilise la mesure de la carte avant pagination. L'interface affiche 50 lignes et demande une ligne supplémentaire pour déterminer si une autre page existe.
+- J11 enregistre les charges mensuelles avec les salaires et la règle. Le prorata exige au moins un salaire positif. La part saisie est celle de A et les centimes résiduels lui reviennent.
+- J11 reporte uniquement les dépenses antérieures au premier jour du mois, dans l'ordre des mois confirmés. Un montant final négatif indique un crédit. L'API bloque la confirmation des mois futurs et renvoie le même résultat si le mois est déjà confirmé.
+- J11 associe une seule dépense à chaque débit Actual, enfant de fractionnement compris. Une créance envers un tiers est suivie jusqu'à réception et reste hors des reports du couple.
 
 ## Points ouverts
 

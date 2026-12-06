@@ -26,6 +26,10 @@ Un tag est un # precede du debut de la note ou d'un espace, suivi de [a-z0-9][a-
 - POST /api/prompt/compile { promptDoc } : { spec: QuerySpec, description: string }.
 - POST /api/ask { question } : { answer, specUsed: QuerySpec|null, rows?: TransactionView[] }.
 - GET /api/couple/contribution?month=YYYY-MM, GET/PUT /api/couple/settings, GET/POST /api/couple/shared-expenses.
+  - Les paramètres Couple sont `{ salaryACents, salaryBCents, chargesCents, rule: 'prorata' | 'equal_leftover' }`. La lecture renvoie `null` avant le premier enregistrement. Le prorata exige au moins un salaire positif.
+  - Une dépense reçoit `{ transactionId, date, kind: 'shared', shareRatio, payer: 'A' | 'B', note? }` ou `{ transactionId, date, kind: 'third_party', claimCents, note? }`. `shareRatio` exprime la part de A en points de base, de 0 à 10 000. Le serveur lit le montant du débit Actual. Une transaction ne peut être enregistrée qu'une fois. GET renvoie la liste et POST l'élément créé, avec `amountCents` et `settledAt` (ISO ou `null`).
+  - POST /api/couple/shared-expenses/:transactionId/received marque une créance tiers comme reçue et renvoie l'élément. Le remboursement d'un tiers reste séparé des reports entre partenaires.
+  - GET /api/couple/contribution?month=YYYY-MM renvoie `{ contribution, history, canConfirm }`. POST /api/couple/contribution/confirm `{ month }` renvoie le même format après enregistrement (201, ou 200 si le mois est déjà confirmé). L'aperçu peut être `null` sans paramètres. Chaque contribution contient `month`, `settings`, `baseACents`, `baseBCents`, `transferToACents`, `contributionACents`, `contributionBCents`, `expenseIds` et `confirmedAt` (ISO ou `null`). L'historique contient les confirmations du mois le plus récent au plus ancien.
 
 ## Types
 ```ts

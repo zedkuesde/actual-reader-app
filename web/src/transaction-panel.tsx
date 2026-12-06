@@ -25,6 +25,7 @@ interface TransactionPanelProps {
   ) => Promise<TransactionResponse>;
   format: (value: number, measure: QuerySpec['measure']) => string;
   onClose: () => void;
+  onPickExpense: (item: TransactionResponse['items'][number]) => void;
 }
 
 const totalLabels = {
@@ -38,6 +39,7 @@ export function TransactionPanel({
   load,
   format,
   onClose,
+  onPickExpense,
 }: TransactionPanelProps) {
   const panel = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -145,6 +147,7 @@ export function TransactionPanel({
                     <th>Compte</th>
                     <th>Tags</th>
                     <th>Montant</th>
+                    <th>Couple</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -158,6 +161,16 @@ export function TransactionPanel({
                       <td>{item.account}</td>
                       <td>{item.tags.map((tag) => `#${tag}`).join(', ')}</td>
                       <td>{format(item.amountCents, 'sum')}</td>
+                      <td>
+                        {item.amountCents < 0 && (
+                          <button
+                            type="button"
+                            onClick={() => onPickExpense(item)}
+                          >
+                            Suivre cette dépense
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
