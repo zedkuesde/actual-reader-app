@@ -14,7 +14,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J6 | Exploitation et deploiement | Fusionne dans dev | #9 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J7 | Editeur de prompt guide | Fusionne dans dev | #10 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J8 | Prompt vers carte (LLM) | Fusionne dans dev | #11 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J9 | Questions libres | En cours | - | 2026-12-06 | Contrôles locaux réussis. CI GitHub en attente. |
+| J9 | Questions libres | PR ouverte | #12 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J10 | Cartes interactives | A faire | - | - | |
 | J11 | Fonctions couple | A faire | - | - | |
 | J12 | Synchro bancaire auto | A faire | - | - | |
@@ -104,7 +104,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Protection contre les instructions présentes dans les notes et refus des outils inconnus.
 - [x] [AUTO] Écran questions, spec exécutée affichée et carte épinglable.
 - [x] [AUTO] Commandes locales et construction Docker réussies.
-- [ ] [AUTO] CI GitHub verte sur la PR.
+- [x] [AUTO] CI GitHub verte sur la PR.
 
 ## Validations humaines
 
