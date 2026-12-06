@@ -28,7 +28,7 @@ Menaces : acces non authentifie, vol de session, fuite de secrets (depot public,
 ### LLM et donnees
 - Minimisation : envoyer uniquement ce qui est utile a la requete (libelles, montants, dates). Masquer IBAN, numeros de carte et identifiants longs par expression reguliere avant l'envoi.
 - Les textes de transactions sont non fiables : delimites comme donnees, jamais comme instructions.
-- Le LLM n'a que des outils de lecture, liste fixe, 200 lignes maximum par appel. Toute sortie est validee par Zod avant execution. Aucune ecriture possible avant J13.
+- Le LLM n'a que des outils de lecture, liste fixe, 200 lignes maximum par appel. Toute sortie est validee par Zod avant execution. Aucune ecriture n'est possible avant J13, sauf `runBankSync` à J12 si `BANK_SYNC_ENABLED=true`.
 - Tests d'injection obligatoires (J8, J9).
 
 ### Sauvegardes

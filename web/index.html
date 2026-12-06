@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Actual Reader</title>
+    <style>
+      :root {
+        font-family: system-ui, sans-serif;
+        color: #172338;
+        background: #f3f6fa;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.48;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        border: 1px solid #c9d4e4;
+        border-radius: 0.55rem;
+      }
+      button {
+        color: #172338;
+        background: #fff;
+        padding: 0.55rem 0.85rem;
+      }
+      button:hover:enabled {
+        background: #eaf0f9;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible,
+      summary:focus-visible {
+        outline: 2px solid #265eb2;
+        outline-offset: 3px;
+      }
+      .primary {
+        color: #fff;
+        background: #2457a5;
+        border-color: #2457a5;
+        font-weight: 650;
+      }
+      .primary:hover:enabled {
+        background: #1b478b;
+      }
+      .danger {
+        color: #942434;
+      }
+      header {
+        background: #fff;
+        border-bottom: 1px solid #dfe7f3;
+      }
+      .shell {
+        max-width: 77rem;
+        margin-inline: auto;
+        padding: 1rem clamp(0.8rem, 3vw, 2.4rem);
+      }
+      .navigation,
+      .dashboard-title,
+      .actions,
+      .card-top,
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.55rem;
+      }
+      .navigation {
+        justify-content: space-between;
+      }
+      nav {
+        display: flex;
+        gap: 0.4rem;
+      }
+      nav button[aria-current='page'] {
+        background: #e7effc;
+        color: #174484;
+        border-color: #b7ccef;
+      }
+      .brand {
+        font-weight: 750;
+        font-size: 1.15rem;
+      }
+      .dashboard-title {
+        justify-content: space-between;
+        margin-block: 0 1.2rem;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(1.55rem, 4vw, 2rem);
+      }
+      h2 {
+        margin: 0;
+        font-size: 1.1rem;
+        overflow-wrap: anywhere;
+      }
+      .banner,
+      .error,
+      .empty,
+      .loading {
+        padding: 0.85rem 1rem;
+        border-radius: 0.6rem;
+        margin-block: 0 1rem;
+      }
+      .banner {
+        background: #e6effc;
+        color: #234678;
+      }
+      .sync-status {
+        align-self: center;
+        padding: 0.3rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.85rem;
+      }
+      .sync-status.fresh {
+        color: #17613c;
+        background: #e3f5ea;
+      }
+      .sync-status.stale {
+        color: #80500c;
+        background: #fff1d2;
+      }
+      .error {
+        background: #ffeaee;
+        color: #712035;
+      }
+      .empty {
+        background: #fff;
+        border: 1px dashed #bbcae0;
+        padding: 2rem 1rem;
+        text-align: center;
+      }
+      .loading {
+        min-height: 5rem;
+        background: #e7edf5;
+        color: #435670;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+        gap: 1rem;
+        align-items: start;
+      }
+      .card,
+      .editor {
+        min-width: 0;
+        background: #fff;
+        border: 1px solid #dfe7f3;
+        border-radius: 0.95rem;
+        padding: 1rem;
+      }
+      .card-top {
+        align-items: start;
+        justify-content: space-between;
+      }
+      .period,
+      .muted {
+        color: #4a5d76;
+        font-size: 0.9rem;
+      }
+      .period {
+        margin: 0.25rem 0 1rem;
+      }
+      .stat {
+        display: block;
+        font-size: clamp(1.5rem, 5vw, 2.4rem);
+        font-weight: 750;
+        margin-block: 1rem;
+        overflow-wrap: anywhere;
+      }
+      .chart {
+        width: 100%;
+        height: 14rem;
+      }
+      .legend {
+        list-style: none;
+        padding: 0;
+        justify-content: center;
+        font-size: 0.85rem;
+      }
+      .legend li {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 0.55rem 0.25rem;
+        text-align: start;
+        border-bottom: 1px solid #dfe7f3;
+      }
+      td:last-child,
+      th:last-child {
+        text-align: end;
+        white-space: nowrap;
+      }
+      details {
+        margin-top: 0.9rem;
+      }
+      summary {
+        cursor: pointer;
+        font-size: 0.9rem;
+        color: #254b86;
+      }
+      pre {
+        padding: 0.65rem;
+        background: #f3f6fa;
+        overflow: auto;
+        font-size: 0.8rem;
+      }
+      .editor {
+        max-width: 45rem;
+      }
+      .editor h1 {
+        margin-bottom: 1.2rem;
+      }
+      .editor label {
+        display: grid;
+        gap: 0.35rem;
+        margin-bottom: 1rem;
+        font-weight: 600;
+      }
+      .editor input,
+      .editor select,
+      .editor textarea {
+        width: 100%;
+        padding: 0.55rem 0.65rem;
+        background: #fff;
+        color: #172338;
+        font-weight: 400;
+      }
+      .json-input {
+        font:
+          0.9rem ui-monospace,
+          monospace;
+      }
+      .prompt,
+      .prompt-dates {
+        margin-bottom: 1rem;
+      }
+      .prompt-label {
+        font-weight: 600;
+      }
+      .prompt #prompt-guide {
+        margin: 0.3rem 0;
+      }
+      .prompt-input,
+      .prompt-dates {
+        border: 1px solid #c9d4e4;
+        border-radius: 0.55rem;
+        padding: 0.55rem 0.65rem;
+      }
+      .prompt-input {
+        min-height: 4.5rem;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .prompt-input p {
+        margin: 0;
+      }
+      .prompt-input:focus {
+        outline: 2px solid #265eb2;
+        outline-offset: 3px;
+      }
+      .prompt-mention {
+        border-radius: 0.25rem;
+        background: #e7effc;
+        color: #174484;
+        padding-inline: 0.2rem;
+      }
+      .prompt-suggestions,
+      .prompt-date-fields {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-top: 0.45rem;
+      }
+      .prompt-suggestions [aria-selected='true'] {
+        outline: 2px solid #265eb2;
+      }
+      .editor .actions {
+        margin-top: 1rem;
+      }
+      .preview {
+        margin-block: 1.1rem;
+      }
+      .card[data-clickable] {
+        cursor: pointer;
+      }
+      .segment-button {
+        padding: 0.3rem 0.55rem;
+        text-align: start;
+      }
+      .chart-segment {
+        cursor: pointer;
+      }
+      .transaction-panel {
+        inset: 0 0 0 auto;
+        width: min(100%, 48rem);
+        height: 100dvh;
+        max-width: 100%;
+        max-height: 100dvh;
+        margin: 0;
+        overflow: auto;
+        border: 0;
+        padding: clamp(0.9rem, 3vw, 1.6rem);
+        color: #172338;
+        background: #fff;
+      }
+      .transaction-panel::backdrop {
+        background: #17233880;
+      }
+      .panel-title,
+      .transaction-sort {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.55rem;
+      }
+      .panel-title {
+        justify-content: space-between;
+      }
+      .transaction-sort {
+        margin-block: 1rem;
+      }
+      .transaction-sort select {
+        padding: 0.45rem;
+      }
+      .transaction-total {
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/dashboard.tsx"></script>
+  </body>
+</html>

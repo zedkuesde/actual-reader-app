@@ -20,10 +20,16 @@ Un tag est un # precede du debut de la note ou d'un espace, suivi de [a-z0-9][a-
 - GET /api/meta/tags : [{ tag, count }].
 - POST /api/query { spec: QuerySpec } : QueryResult.
 - POST /api/transactions { spec: QuerySpec, limit?: number, offset?: number } : { total: number, items: TransactionView[] } (limit max 200).
+  - Les paramètres d'URL optionnels sont `segment` (clé exacte du groupe, vide pour le groupe sans valeur, absent pour la carte entière) et `sort` (`date_desc` par défaut, `date_asc`, `amount_desc`, `amount_asc`). Les égalités de tri sont départagées par l'identifiant croissant. Le corps reste identique.
+  - Par défaut, `limit` vaut 50 et `offset` vaut 0. Le `total` applique la mesure de la carte à toutes les transactions retenues avant pagination, exprimée en centimes pour une somme ou une moyenne et en nombre de transactions pour un décompte.
 - GET /api/cards, POST /api/cards { title, prompt, spec }, PUT /api/cards/:id, DELETE /api/cards/:id, POST /api/cards/reorder { ids: string[] }.
 - POST /api/prompt/compile { promptDoc } : { spec: QuerySpec, description: string }.
 - POST /api/ask { question } : { answer, specUsed: QuerySpec|null, rows?: TransactionView[] }.
 - GET /api/couple/contribution?month=YYYY-MM, GET/PUT /api/couple/settings, GET/POST /api/couple/shared-expenses.
+  - Les paramètres Couple sont `{ salaryACents, salaryBCents, chargesCents, rule: 'prorata' | 'equal_leftover' }`. La lecture renvoie `null` avant le premier enregistrement. Le prorata exige au moins un salaire positif.
+  - Une dépense reçoit `{ transactionId, date, kind: 'shared', shareRatio, payer: 'A' | 'B', note? }` ou `{ transactionId, date, kind: 'third_party', claimCents, note? }`. `shareRatio` exprime la part de A en points de base, de 0 à 10 000. Le serveur lit le montant du débit Actual. Une transaction ne peut être enregistrée qu'une fois. GET renvoie la liste et POST l'élément créé, avec `amountCents` et `settledAt` (ISO ou `null`).
+  - POST /api/couple/shared-expenses/:transactionId/received marque une créance tiers comme reçue et renvoie l'élément. Le remboursement d'un tiers reste séparé des reports entre partenaires.
+  - GET /api/couple/contribution?month=YYYY-MM renvoie `{ contribution, history, canConfirm }`. POST /api/couple/contribution/confirm `{ month }` renvoie le même format après enregistrement (201, ou 200 si le mois est déjà confirmé). L'aperçu peut être `null` sans paramètres. Chaque contribution contient `month`, `settings`, `baseACents`, `baseBCents`, `transferToACents`, `contributionACents`, `contributionBCents`, `expenseIds` et `confirmedAt` (ISO ou `null`). L'historique contient les confirmations du mois le plus récent au plus ancien.
 
 ## Types
 ```ts
@@ -40,7 +46,7 @@ type PromptDoc = { text: string; mentions: { kind: 'tag' | 'period' | 'category'
 ```
 Les champs de filtre contiennent des identifiants (categories, comptes, beneficiaires) ou des tags normalises. Un identifiant ou tag inconnu renvoie UNKNOWN_TAG ou VALIDATION.
 
-## ActualClient (lecture seule)
+## ActualClient (lecture seule, sauf synchronisation bancaire à J12)
 ```ts
 interface ActualClient {
   listAccounts(): Promise<Account[]>;
@@ -52,7 +58,7 @@ interface ActualClient {
   close(): Promise<void>;
 }
 ```
-Aucune methode d'ecriture avant J13. Les tags sont extraits des notes par le code, jamais par le client.
+`runBankSync` est la seule action bancaire autorisée à J12, uniquement avec `BANK_SYNC_ENABLED=true`; le défaut est `false`. L'adaptateur compte les éléments de `newTransactions` validés par Zod. Aucune autre methode d'ecriture avant J13. Les tags sont extraits des notes par le code, jamais par le client.
 
 ## LlmClient
 ```ts

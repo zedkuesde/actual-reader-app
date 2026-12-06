@@ -119,7 +119,7 @@ Voir docs/API_TEST.md. Valide l'acces a Actual, au LLM, et ce que l'API expose. 
 [HUMAIN] valider la regle avec Mathilde.
 
 ### J12 - Synchronisation bancaire automatique
-[AUTO] planificateur avec client simule ; si docs/api-capabilities.md indique runBankSync incompatible avec Enable Banking, implementer seulement le controle de fraicheur et documenter l'alternative. Journal sync_log. Alerte : avertissement 14 jours avant l'expiration (date de consentement saisie dans settings, 90 jours) et si la derniere sync date de plus de 36 h. /readyz reflete cet etat.
+[AUTO] planificateur quotidien appelle `sync()` et journalise même si `BANK_SYNC_ENABLED=false` (défaut). Si activé, `runBankSync` puis `sync()`; c'est l'unique action bancaire autorisée à J12. Si docs/api-capabilities.md indique runBankSync incompatible avec Enable Banking, implementer seulement le controle de fraicheur et documenter l'alternative. Journal sync_log avec status, added_count et duration_ms, sans données sensibles. Alerte : avertissement 14 jours avant l'expiration (date de consentement saisie dans settings, 90 jours) et si la derniere sync date de plus de 36 h. /readyz reflete cet etat.
 [HUMAIN] une vraie synchronisation.
 
 ### J13 - Ecriture controlee (optionnel)
