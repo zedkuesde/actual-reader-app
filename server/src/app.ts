@@ -58,6 +58,20 @@ export async function buildApp({
   });
   const actual = new ActualService(makeActualClient);
   app.get('/healthz', async () => ({ status: 'ok' }));
+  app.get('/readyz', async (_request, reply) => {
+    let dbReady: boolean;
+    try {
+      db.prepare('SELECT version FROM schema_migrations LIMIT 1').get();
+      dbReady = true;
+    } catch {
+      dbReady = false;
+    }
+    return reply.code(dbReady ? 200 : 503).send({
+      db: dbReady,
+      lastSyncAgeHours: null,
+      consentDaysLeft: null,
+    });
+  });
   registerMetaRoutes(app, actual);
   registerQueryRoutes(app, actual, now);
   registerCardRoutes(app, db, now, demo);

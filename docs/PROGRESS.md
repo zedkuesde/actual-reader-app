@@ -10,8 +10,8 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J2 | Couche Actual (lecture) | Fusionne dans dev | #5 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J3 | Moteur de requetes | Fusionne dans dev | #6 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J4 | Cartes et dashboard | Fusionne dans dev | #7 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J5 | Securite applicative | PR ouverte | #8 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J6 | Exploitation et deploiement | A faire | - | - | |
+| J5 | Securite applicative | Fusionne dans dev | #8 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
+| J6 | Exploitation et deploiement | En cours | - | 2026-12-06 | Contrôles locaux réussis, CI GitHub à exécuter. |
 | J7 | Editeur de prompt guide | A faire | - | - | |
 | J8 | Prompt vers carte (LLM) | A faire | - | - | |
 | J9 | Questions libres | A faire | - | - | |
@@ -70,6 +70,15 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Commandes locales et construction Docker réussies.
 - [x] [AUTO] CI GitHub verte sur la PR.
 
+## J6 - Exploitation et déploiement
+
+- [x] [AUTO] Configurations Compose et Caddy adaptées.
+- [x] [AUTO] Scripts de déploiement, sauvegarde, restauration, mise à jour et rollback validés par ShellCheck.
+- [x] [AUTO] Test synthétique de sauvegarde puis restauration à l'identique, dont le contrôle sans restauration.
+- [x] [AUTO] `/healthz` public et `/readyz` authentifié au format contractuel.
+- [x] [AUTO] Documentation d'exploitation et vérifications locales à jour.
+- [ ] [AUTO] CI GitHub verte sur la PR.
+
 ## Validations humaines
 
 | Jalon | Verification                                                          | Fait |
@@ -79,6 +88,10 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J3    | Comparer le total d'un tag avec la Summary card d'Actual.             | Non  |
 | J4    | Donner un avis sur l'affichage du dashboard.                          | Non  |
 | J5    | Se connecter depuis un navigateur sur le VPS.                         | Non  |
+| J6    | Effectuer le premier déploiement sur le VPS.                          | Non  |
+| J6    | Tester une restauration complète dans un dossier de test.             | Non  |
+| J6    | Effectuer une mise à jour d'essai puis forcer un rollback.            | Non  |
+| J6    | Activer le timer et vérifier la première sauvegarde.                  | Non  |
 
 ## Decisions
 
@@ -98,9 +111,12 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - J5 : la connexion navigateur vérifie Origin et Host sans en-tête transféré. En production, Caddy termine HTTPS et constitue l'unique proxy devant l'application.
 - J5 : générer `SESSION_SECRET` avec `openssl rand -hex 32`. Le remplacer puis redémarrer invalide les sessions existantes.
 - J5 : après construction, exécuter `npm run user:create` deux fois pour créer les comptes. La saisie du mot de passe est masquée.
+- J6 : sauvegarder `app.sqlite` avec `.backup`, en excluant le cache Actual reconstructible. Tout export nécessite le chiffrement `age`.
+- J6 : les scripts de mise à jour et de rollback se connectent depuis l'application avec un compte existant, fourni par le fichier d'environnement privé.
 
 ## Points ouverts
 
 - J1 : `npm test` avant le jalon échouait faute de script initial ; la suite est créée et la CI est verte.
 - J4 : Vite signale un bundle initial de 782 Ko (227 Ko gzip). Le build aboutit.
 - J5 : les mises à jour Dependabot commenceront après l'arrivée de sa configuration sur la branche par défaut, lors de la fusion humaine vers `main`.
+- J6 : le contrôle de fraîcheur mentionné dans OPERATIONS est prévu au J12. `/readyz` suit le format de CONTRATS et ne vérifie que SQLite à ce stade.
