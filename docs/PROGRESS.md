@@ -8,7 +8,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J0 | Acces et test de l'API (humain) | A faire | - | - | docs/API_TEST.md |
 | J1 | Squelette, CI, Docker | Fusionne dans dev | #4 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J2 | Couche Actual (lecture) | Fusionne dans dev | #5 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J3 | Moteur de requetes | En cours | - | 2026-12-06 | Contrôles locaux réussis, CI GitHub à exécuter. |
+| J3 | Moteur de requetes | PR ouverte | #6 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J4 | Cartes et dashboard | A faire | - | - | |
 | J5 | Securite applicative | A faire | - | - | |
 | J6 | Exploitation et deploiement | A faire | - | - | |
@@ -48,7 +48,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Invariant : somme des groupes égale au total pour sum et count.
 - [x] [AUTO] Couverture minimale de 80 % des lignes sur `shared/` et `server/src/query/`.
 - [x] [AUTO] Commandes locales et construction Docker réussies.
-- [ ] [AUTO] CI GitHub verte sur la PR.
+- [x] [AUTO] CI GitHub verte sur la PR.
 
 ## Validations humaines
 
