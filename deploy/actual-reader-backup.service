@@ -1,0 +1,7 @@
+[Unit]
+Description=Sauvegarde actual-reader
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/actual-reader/repo
+ExecStart=/opt/actual-reader/repo/scripts/ops/backup.sh
