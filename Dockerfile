@@ -12,8 +12,12 @@ COPY web/package.json web/
 RUN npm ci
 
 COPY server/src/ server/src/
+COPY shared/src/ shared/src/
+COPY fixtures/ fixtures/
 COPY web/index.html web/
-RUN npm run build && npm prune --omit=dev
+RUN npm run build \
+    && find dist -type f -name '*.test.js' -delete \
+    && npm prune --omit=dev
 
 FROM node:26.13.1-bookworm-slim AS runtime
 ENV NODE_ENV=production
@@ -25,7 +29,7 @@ RUN apt-get update \
 
 COPY --from=build /app/package.json /app/package-lock.json ./
 COPY --from=build /app/node_modules/ node_modules/
-COPY --from=build /app/dist/server/src/app.js dist/server/src/app.js
+COPY --from=build /app/dist/ dist/
 COPY --from=build /app/web/dist/ web/dist/
 
 USER node

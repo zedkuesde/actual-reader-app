@@ -23,9 +23,6 @@
     "test:e2e": "playwright test web/e2e --pass-with-no-tests",
     "build": "tsc && npm run build -w web"
   },
-  "dependencies": {
-    "@actual-app/api": "^26.12.0"
-  },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",

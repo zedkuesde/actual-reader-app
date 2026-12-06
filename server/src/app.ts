@@ -1,10 +1,27 @@
 import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
+import {
+  ActualService,
+  makeDefaultActualClient,
+} from './actual/actual-service.ts';
+import type { ActualClientFactory } from './actual/actual-service.ts';
+import { registerMetaRoutes } from './actual/meta-routes.ts';
 
-export async function buildApp({ serveWeb = false } = {}) {
+interface AppOptions {
+  serveWeb?: boolean;
+  makeActualClient?: ActualClientFactory;
+}
+
+export async function buildApp({
+  serveWeb = false,
+  makeActualClient = makeDefaultActualClient,
+}: AppOptions = {}) {
   const app = Fastify();
+  const actual = new ActualService(makeActualClient);
   app.get('/healthz', async () => ({ status: 'ok' }));
+  registerMetaRoutes(app, actual);
+  app.addHook('onClose', async () => actual.close());
 
   if (serveWeb) {
     await app.register(fastifyStatic, {
