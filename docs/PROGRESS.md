@@ -17,7 +17,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J9 | Questions libres | Fusionne dans dev | #12 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J10 | Cartes interactives | Fusionne dans dev | #13 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J11 | Fonctions couple | Fusionne dans dev | #14 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J12 | Synchro bancaire auto | En cours | - | 2026-12-06 | Tests et documentation locaux; validation humaine à faire. |
+| J12 | Synchro bancaire auto | Fusionne dans dev | #15 | 2026-12-06 | CI GitHub verte; validation humaine à faire. |
 | J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
 
 ## J1 - Squelette, CI et Docker
@@ -130,7 +130,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Fraîcheur à 36 h, avertissement de consentement à 14 jours et contrat `/readyz` testé avec horloge injectée.
 - [x] [AUTO] Pastille et avertissements français dans le tableau de bord.
 - [x] [AUTO] Tests ciblés, lint, typecheck, suite, build et construction Docker.
-- [ ] [AUTO] CI GitHub verte sur la PR.
+- [x] [AUTO] CI GitHub verte sur la PR.
 
 ## Validations humaines
 
