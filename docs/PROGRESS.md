@@ -2,10 +2,11 @@
 
 Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 
+<!-- prettier-ignore -->
 | Jalon | Titre | Statut | PR | Date | Notes |
 |---|---|---|---|---|---|
 | J0 | Acces et test de l'API (humain) | A faire | - | - | docs/API_TEST.md |
-| J1 | Squelette, CI, Docker | A faire | - | - | |
+| J1 | Squelette, CI, Docker | PR ouverte | #4 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J2 | Couche Actual (lecture) | A faire | - | - | |
 | J3 | Moteur de requetes | A faire | - | - | |
 | J4 | Cartes et dashboard | A faire | - | - | |
@@ -19,13 +20,26 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J12 | Synchro bancaire auto | A faire | - | - | |
 | J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
 
+## J1 - Squelette, CI et Docker
+
+- [x] [AUTO] Workspaces `shared`, `server` et `web`, version Node de J0.
+- [x] [AUTO] `npm run lint`, `npm run typecheck`, `npm test` et `npm run build`.
+- [x] [AUTO] `GET /healthz` renvoie 200 et le corps contractuel (test).
+- [x] [AUTO] Construction Docker en plusieurs étapes, utilisateur non root.
+- [x] [AUTO] Workflow GitHub Actions : lint, types, test, build, gitleaks, Docker, audit non bloquant.
+- [x] [AUTO] CI GitHub verte sur la PR.
+
 ## Validations humaines
+
 | Jalon | Verification | Fait |
-|---|---|---|
-| (rempli par l'agent a chaque jalon) | | |
+| ----- | ------------ | ---- |
+| J1    | Aucune       | -    |
 
 ## Decisions
-(aucune)
+
+- J1 : audit npm non bloquant selon le cahier des charges du jalon. Le niveau high devient bloquant au J5 selon SECURITY.md.
+- J1 : la commande Playwright cible `web/e2e`, où les parcours seront ajoutés au J4.
 
 ## Points ouverts
-- Voir docs/api-capabilities.md une fois J0 termine.
+
+- J1 : `npm test` avant le jalon échouait faute de script initial ; la suite est créée et la CI est verte.

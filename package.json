@@ -1,0 +1,39 @@
+{
+  "name": "actual-reader-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "server",
+    "web"
+  ],
+  "engines": {
+    "node": "26.13.1"
+  },
+  "prettier": {
+    "singleQuote": true
+  },
+  "scripts": {
+    "dev": "concurrently --kill-others --names server,web \"npm run dev -w server\" \"npm run dev -w web\"",
+    "start": "node dist/server/src/app.js --serve-web",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude '**/dist/**'",
+    "test:e2e": "playwright test web/e2e --pass-with-no-tests",
+    "build": "tsc && npm run build -w web"
+  },
+  "dependencies": {
+    "@actual-app/api": "^26.12.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "concurrently": "^9.2.1",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
