@@ -1,0 +1,85 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, test } from '@playwright/test';
+import { build } from 'vite';
+import { buildApp } from '../../server/src/app.ts';
+import { FakeActualClient } from '../../server/src/actual/fake-actual-client.ts';
+
+test('créer, modifier puis supprimer une carte depuis le tableau de bord', async ({
+  page,
+}) => {
+  const directory = await mkdtemp(join(tmpdir(), 'actual-reader-playwright-'));
+  let app: Awaited<ReturnType<typeof buildApp>> | undefined;
+  try {
+    const webRoot = join(directory, 'web');
+    await build({
+      root: fileURLToPath(new URL('../', import.meta.url)),
+      logLevel: 'error',
+      build: { outDir: webRoot },
+    });
+    app = await buildApp({
+      databaseFile: join(directory, 'app.sqlite'),
+      serveWeb: true,
+      webRoot,
+      makeActualClient: () => new FakeActualClient(),
+      demo: true,
+    });
+    const url = await app.listen({ host: '127.0.0.1', port: 0 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(url);
+    await expect(page.getByText('Mode démo')).toBeVisible();
+    await page.getByRole('button', { name: 'Ajouter une carte' }).click();
+    await page.getByRole('textbox', { name: 'Titre' }).fill('Carte fictive');
+    await page.getByRole('textbox', { name: 'JSON de la spécification' }).fill(
+      JSON.stringify({
+        kind: 'stat',
+        measure: 'sum',
+        filters: { tags: [], categories: [], payees: [], accounts: [] },
+        period: { type: 'custom', start: '2024-12-31', end: '2025-02-01' },
+        groupBy: null,
+      }),
+    );
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    const created = page.getByRole('article', {
+      name: 'Carte fictive',
+      exact: true,
+    });
+    await expect(created.getByRole('status')).toContainText('23,34');
+
+    await created.getByRole('button', { name: 'Modifier' }).click();
+    await page
+      .getByRole('textbox', { name: 'Titre' })
+      .fill('Carte fictive modifiée');
+    for (const [kind, label] of [
+      ['bar', 'Graphique en barres'],
+      ['line', 'Courbe'],
+      ['donut', 'Graphique en anneau'],
+    ]) {
+      await page.getByLabel('Type de carte').selectOption(kind);
+      await page.getByRole('button', { name: 'Afficher l’aperçu' }).click();
+      await expect(
+        page.getByRole('img', { name: label }).locator('svg.recharts-surface'),
+      ).toBeVisible();
+    }
+    await page.getByLabel('Type de carte').selectOption('table');
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    const updated = page.getByRole('article', {
+      name: 'Carte fictive modifiée',
+    });
+    await expect(updated.getByRole('table')).toContainText('Courses');
+    await updated.getByText('JSON de la spécification').click();
+    await expect(updated.locator('pre')).toContainText('"kind": "table"');
+
+    await updated.getByRole('button', { name: 'Supprimer' }).click();
+    await expect(page.getByText('Aucune carte pour le moment.')).toBeVisible();
+    await expect(updated).toHaveCount(0);
+  } finally {
+    try {
+      await app?.close();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }
+});
