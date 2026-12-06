@@ -9,7 +9,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J1 | Squelette, CI, Docker | Fusionne dans dev | #4 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J2 | Couche Actual (lecture) | Fusionne dans dev | #5 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J3 | Moteur de requetes | Fusionne dans dev | #6 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J4 | Cartes et dashboard | En cours | - | 2026-12-06 | Contrôles locaux réussis, CI GitHub à exécuter. |
+| J4 | Cartes et dashboard | PR ouverte | #7 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J5 | Securite applicative | A faire | - | - | |
 | J6 | Exploitation et deploiement | A faire | - | - | |
 | J7 | Editeur de prompt guide | A faire | - | - | |
@@ -57,7 +57,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Dashboard en français, responsive, avec cinq types de cartes et édition de la spec JSON.
 - [x] [AUTO] Tests d'intégration sur SQLite temporaire et parcours Playwright création/modification/suppression.
 - [x] [AUTO] Commandes locales et construction Docker réussies.
-- [ ] [AUTO] CI GitHub verte sur la PR.
+- [x] [AUTO] CI GitHub verte sur la PR.
 
 ## Validations humaines
 
