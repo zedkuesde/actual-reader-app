@@ -12,6 +12,7 @@ const readOnlyExports = new Set([
   'getPayees',
   'getTransactions',
   'init',
+  'runBankSync',
   'shutdown',
   'sync',
 ]);

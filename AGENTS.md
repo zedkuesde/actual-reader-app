@@ -9,7 +9,7 @@ En cas de difference de format ou de nom entre documents, docs/CONTRATS.md fait 
 
 ## Regles absolues
 1. Depot public : jamais de secret, .env, donnee bancaire, nom de beneficiaire reel, fichier de budget. Fixtures synthetiques uniquement.
-2. Actual en lecture seule jusqu'a J13.
+2. Actual en lecture seule jusqu'a J13, sauf `runBankSync` à J12 si `BANK_SYNC_ENABLED=true`.
 3. Jamais de push sur main. Integration par la branche dev.
 4. Montants en centimes entiers. Aucun calcul d'argent par le LLM.
 5. Decision absente des documents : choisis l'option la plus simple et la plus sure, note-la en une ligne dans PROGRESS.md (Decisions). N'ajoute pas de fonctionnalite.

@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { suppressActualBankSyncErrors } from './bank-sync-log-isolation.ts';
 import {
   downloadBudget,
   getAccounts,
@@ -8,6 +9,7 @@ import {
   getPayees,
   getTransactions,
   init,
+  runBankSync,
   shutdown,
   sync,
 } from '@actual-app/api';
@@ -51,6 +53,12 @@ const sdkCategorySchema = z.object({
 const sdkNamedEntitySchema = z.object({
   id: identifierSchema,
   name: z.string(),
+});
+
+const sdkBankSyncResultSchema = z.object({
+  updatedAccounts: z.array(z.string().min(1)),
+  newTransactions: z.array(z.string().min(1)),
+  matchedTransactions: z.array(z.string().min(1)),
 });
 
 const sdkTransactionSchema = z.object({
@@ -141,7 +149,22 @@ export class SdkActualClient implements ActualClient {
     return transactions;
   }
 
+  async runBankSync() {
+    await this.openAndSync();
+    const invokeBankSync = runBankSync as unknown as (
+      args?: { accountId?: string },
+    ) => Promise<unknown>;
+    const result = sdkBankSyncResultSchema.parse(
+      await suppressActualBankSyncErrors(() => invokeBankSync()),
+    );
+    return { added: result.newTransactions.length };
+  }
+
   async sync() {
+    await this.openAndSync();
+  }
+
+  private async openAndSync() {
     if (!this.opened) {
       const dataDir = resolve(this.config.DATA_DIR, '.actual-cache');
       await mkdir(dataDir, { recursive: true, mode: 0o700 });

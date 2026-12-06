@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import { performance } from 'node:perf_hooks';
 import { z } from 'zod';
 import type { ActualService } from '../actual/actual-service.ts';
 
@@ -63,6 +64,7 @@ export class SyncScheduler {
     private readonly db: Database.Database,
     private readonly actual: ActualService,
     private readonly now: () => Date = () => new Date(),
+    private readonly bankSyncEnabled = false,
   ) {}
 
   start() {
@@ -83,27 +85,44 @@ export class SyncScheduler {
 
   private async runLogged() {
     const startedAt = this.now().toISOString();
+    const startedMs = performance.now();
     let id: number | bigint | undefined;
+    let added = 0;
     try {
       id = this.db
         .prepare(
           "INSERT INTO sync_log (started_at, status) VALUES (?, 'running')",
         )
         .run(startedAt).lastInsertRowid;
-      await this.actual.runBankSync();
+      if (this.bankSyncEnabled) {
+        added = await this.actual.runBankSync();
+        await this.actual.sync();
+      } else {
+        await this.actual.sync();
+      }
       this.db
         .prepare(
-          "UPDATE sync_log SET finished_at = ?, status = 'success' WHERE id = ?",
+          "UPDATE sync_log SET finished_at = ?, status = 'success', added_count = ?, duration_ms = ? WHERE id = ?",
         )
-        .run(this.now().toISOString(), id);
+        .run(
+          this.now().toISOString(),
+          added,
+          Math.max(0, Math.round(performance.now() - startedMs)),
+          id,
+        );
     } catch {
       if (id !== undefined) {
         try {
           this.db
             .prepare(
-              "UPDATE sync_log SET finished_at = ?, status = 'failed', details = 'Synchronisation indisponible' WHERE id = ?",
+              "UPDATE sync_log SET finished_at = ?, status = 'failed', added_count = ?, duration_ms = ?, details = 'Synchronisation indisponible' WHERE id = ?",
             )
-            .run(this.now().toISOString(), id);
+            .run(
+              this.now().toISOString(),
+              added,
+              Math.max(0, Math.round(performance.now() - startedMs)),
+              id,
+            );
         } catch {
           // A database failure must not create an unhandled timer rejection.
         }

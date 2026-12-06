@@ -98,6 +98,8 @@ la base ou au déploiement.
 
 ## Planification et surveillance
 
+Le planificateur appelle quotidiennement `sync()` pour actualiser les données et le journal `sync_log`, même avec la synchronisation bancaire désactivée. `BANK_SYNC_ENABLED` vaut `false` par défaut. Après validation du consentement, le définir explicitement à `true` pour appeler `runBankSync`, puis `sync()`. Le journal conserve le statut, le nombre de nouveaux éléments et la durée, sans détail bancaire.
+
 ```bash
 sudo install -m 644 deploy/actual-reader-backup.service /etc/systemd/system/
 sudo install -m 644 deploy/actual-reader-backup.timer /etc/systemd/system/
