@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   Bar,
@@ -39,8 +39,15 @@ import {
   querySpecSchema,
 } from '../../shared/src/query-spec.ts';
 import type { QueryResult, QuerySpec } from '../../shared/src/query-spec.ts';
+import {
+  transactionResponseSchema,
+  transactionsPageSize,
+} from '../../shared/src/transactions.ts';
+import type { TransactionSort } from '../../shared/src/transactions.ts';
 import type { MentionCatalog } from './prompt-editor.tsx';
 import { AskPanel } from './ask-panel.tsx';
+import { TransactionPanel } from './transaction-panel.tsx';
+import type { TransactionSelection } from './transaction-panel.tsx';
 
 const GuidedPromptEditor = lazy(async () => ({
   default: (await import('./prompt-editor.tsx')).PromptEditor,
@@ -142,6 +149,25 @@ async function askQuestion(question: string, signal: AbortSignal) {
   );
 }
 
+async function loadTransactions(
+  selection: TransactionSelection,
+  offset: number,
+  sort: TransactionSort,
+  signal: AbortSignal,
+) {
+  const search = new URLSearchParams({ sort });
+  if (selection.segment) search.set('segment', selection.segment.key);
+  return parseResponse(
+    await request(
+      `/api/transactions?${search}`,
+      'POST',
+      { spec: selection.spec, limit: transactionsPageSize + 1, offset },
+      signal,
+    ),
+    transactionResponseSchema,
+  );
+}
+
 async function loadMentionCatalog(
   signal: AbortSignal,
 ): Promise<MentionCatalog> {
@@ -189,7 +215,25 @@ function periodLabel(period: QuerySpec['period']) {
   }[period.value];
 }
 
-function Result({ spec, result }: { spec: QuerySpec; result: QueryResult }) {
+type Segment = NonNullable<TransactionSelection['segment']>;
+type SelectSegment = (segment: Segment) => void;
+
+function focusTransactionTrigger(element: Element) {
+  element
+    .closest('article')
+    ?.querySelector<HTMLButtonElement>('[data-transaction-trigger]')
+    ?.focus();
+}
+
+function Result({
+  spec,
+  result,
+  onSelect,
+}: {
+  spec: QuerySpec;
+  result: QueryResult;
+  onSelect?: SelectSegment;
+}) {
   const format = (value: number) => formatValue(value, spec.measure);
   if (spec.kind === 'stat')
     return <output className="stat">{format(result.total)}</output>;
@@ -200,6 +244,28 @@ function Result({ spec, result }: { spec: QuerySpec; result: QueryResult }) {
       : result.groups;
   if (rows.length === 0)
     return <p className="muted">Aucune donnée sur cette période.</p>;
+
+  const select = spec.groupBy === null ? undefined : onSelect;
+  function chartClick(row: Segment | undefined, event: MouseEvent<SVGElement>) {
+    if (!select || !row) return;
+    event.stopPropagation();
+    focusTransactionTrigger(event.currentTarget);
+    select(row);
+  }
+
+  function segmentButton(row: Segment, text: string) {
+    return select ? (
+      <button className="segment-button" onClick={() => select(row)}>
+        {text}
+      </button>
+    ) : (
+      text
+    );
+  }
+
+  function legendRow(row: QueryResult['groups'][number]) {
+    return segmentButton(row, `${row.label} : ${format(row.value)}`);
+  }
 
   if (spec.kind === 'table')
     return (
@@ -213,8 +279,24 @@ function Result({ spec, result }: { spec: QuerySpec; result: QueryResult }) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.key}>
-                <td>{row.label}</td>
+              <tr
+                key={row.key}
+                onClick={
+                  select
+                    ? (event) => {
+                        if (
+                          event.target instanceof Element &&
+                          event.target.closest('button')
+                        )
+                          return;
+                        event.stopPropagation();
+                        event.currentTarget.querySelector('button')?.focus();
+                        select(row);
+                      }
+                    : undefined
+                }
+              >
+                <td>{segmentButton(row, row.label)}</td>
                 <td>{format(row.value)}</td>
               </tr>
             ))}
@@ -231,35 +313,50 @@ function Result({ spec, result }: { spec: QuerySpec; result: QueryResult }) {
         magnitude: Math.abs(row.value),
         color: colors[index % colors.length],
       }));
-    if (sectors.length === 0)
+    const colorByKey = new Map(sectors.map(({ key, color }) => [key, color]));
+    if (sectors.length === 0 && !select)
       return <p className="muted">Toutes les valeurs sont nulles.</p>;
     return (
       <>
-        <div className="chart" role="img" aria-label="Graphique en anneau">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                data={sectors}
-                dataKey="magnitude"
-                nameKey="label"
-                innerRadius="55%"
-                outerRadius="84%"
-                stroke="none"
-              >
-                {sectors.map(({ key, color }) => (
-                  <Cell key={key} fill={color} />
-                ))}
-              </Pie>
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
+        {sectors.length > 0 && (
+          <div className="chart" role="img" aria-label="Graphique en anneau">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={sectors}
+                  dataKey="magnitude"
+                  nameKey="label"
+                  innerRadius="55%"
+                  outerRadius="84%"
+                  stroke="none"
+                  className={select ? 'chart-segment' : undefined}
+                  onClick={
+                    select
+                      ? (_sector, index, event) =>
+                          chartClick(sectors[index], event)
+                      : undefined
+                  }
+                >
+                  {sectors.map(({ key, color }) => (
+                    <Cell key={key} fill={color} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        )}
         <ul className="legend" aria-label="Valeurs de l’anneau">
-          {sectors.map(({ key, label, value, color }) => (
-            <li key={key}>
-              <span aria-hidden="true" style={{ color }}>
-                ●
-              </span>
-              {label} : {format(value)}
+          {(select ? rows : sectors).map((row) => (
+            <li key={row.key}>
+              {colorByKey.has(row.key) && (
+                <span
+                  aria-hidden="true"
+                  style={{ color: colorByKey.get(row.key) }}
+                >
+                  ●
+                </span>
+              )}
+              {legendRow(row)}
             </li>
           ))}
         </ul>
@@ -279,35 +376,75 @@ function Result({ spec, result }: { spec: QuerySpec; result: QueryResult }) {
     <Tooltip key="tip" formatter={(value) => format(Number(value))} />,
   ];
   return (
-    <div
-      className="chart"
-      role="img"
-      aria-label={spec.kind === 'line' ? 'Courbe' : 'Graphique en barres'}
-    >
-      <ResponsiveContainer width="100%" height="100%">
-        {spec.kind === 'line' ? (
-          <LineChart data={rows}>
-            {axes}
-            <Line
-              type="linear"
-              dataKey="value"
-              name="Valeur"
-              stroke="#2457a5"
-              strokeWidth={2}
-            />
-          </LineChart>
-        ) : (
-          <BarChart data={rows}>
-            {axes}
-            <Bar dataKey="value" name="Valeur" fill="#2457a5" />
-          </BarChart>
-        )}
-      </ResponsiveContainer>
-    </div>
+    <>
+      <div
+        className="chart"
+        role="img"
+        aria-label={spec.kind === 'line' ? 'Courbe' : 'Graphique en barres'}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          {spec.kind === 'line' ? (
+            <LineChart data={rows}>
+              {axes}
+              <Line
+                type="linear"
+                dataKey="value"
+                name="Valeur"
+                stroke="#2457a5"
+                strokeWidth={2}
+                dot={
+                  select
+                    ? ({ cx, cy, index }) => (
+                        <circle
+                          className="chart-segment"
+                          cx={cx}
+                          cy={cy}
+                          r={5}
+                          fill="#2457a5"
+                          onClick={(event) => chartClick(rows[index], event)}
+                        />
+                      )
+                    : undefined
+                }
+                activeDot={select ? false : undefined}
+              />
+            </LineChart>
+          ) : (
+            <BarChart data={rows}>
+              {axes}
+              <Bar
+                dataKey="value"
+                name="Valeur"
+                fill="#2457a5"
+                className={select ? 'chart-segment' : undefined}
+                onClick={
+                  select
+                    ? (_bar, index, event) => chartClick(rows[index], event)
+                    : undefined
+                }
+              />
+            </BarChart>
+          )}
+        </ResponsiveContainer>
+      </div>
+      {select && (
+        <ul className="legend" aria-label="Segments du graphique">
+          {rows.map((row) => (
+            <li key={row.key}>{legendRow(row)}</li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
-function QueryValue({ spec }: { spec: QuerySpec }) {
+function QueryValue({
+  spec,
+  onSelect,
+}: {
+  spec: QuerySpec;
+  onSelect?: SelectSegment;
+}) {
   const [result, setResult] = useState<QueryResult>();
   const [error, setError] = useState<string>();
   const [attempt, setAttempt] = useState(0);
@@ -342,7 +479,7 @@ function QueryValue({ spec }: { spec: QuerySpec }) {
         Chargement de la carte…
       </p>
     );
-  return <Result spec={spec} result={result} />;
+  return <Result spec={spec} result={result} onSelect={onSelect} />;
 }
 
 function draftSpec(json: string): QuerySpec | undefined {
@@ -670,6 +807,7 @@ function LoginForm({ onLogin }: { onLogin: () => void }) {
 
 function App() {
   const [cards, setCards] = useState<Card[]>();
+  const [transactions, setTransactions] = useState<TransactionSelection>();
   const [editor, setEditor] = useState<{ card: Card | null }>();
   const [demo, setDemo] = useState(false);
   const [error, setError] = useState<string>();
@@ -681,6 +819,7 @@ function App() {
     function sessionLost() {
       setCards(undefined);
       setEditor(undefined);
+      setTransactions(undefined);
       setDemo(false);
       setNeedsLogin(true);
     }
@@ -850,6 +989,16 @@ function App() {
                     key={card.id}
                     className="card"
                     aria-label={card.title}
+                    data-clickable
+                    onClick={(event) => {
+                      if (
+                        event.target instanceof Element &&
+                        event.target.closest('button, details')
+                      )
+                        return;
+                      focusTransactionTrigger(event.currentTarget);
+                      setTransactions({ title: card.title, spec: card.spec });
+                    }}
                   >
                     <div className="card-top">
                       <div>
@@ -875,8 +1024,28 @@ function App() {
                         </button>
                       </div>
                     </div>
-                    <QueryValue spec={card.spec} />
+                    <QueryValue
+                      spec={card.spec}
+                      onSelect={(segment) =>
+                        setTransactions({
+                          title: card.title,
+                          spec: card.spec,
+                          segment,
+                        })
+                      }
+                    />
                     <div className="actions">
+                      <button
+                        data-transaction-trigger
+                        onClick={() =>
+                          setTransactions({
+                            title: card.title,
+                            spec: card.spec,
+                          })
+                        }
+                      >
+                        Voir les transactions
+                      </button>
                       <button
                         disabled={busy}
                         onClick={() => setEditor({ card })}
@@ -902,6 +1071,14 @@ function App() {
           </>
         )}
       </main>
+      {transactions && (
+        <TransactionPanel
+          selection={transactions}
+          load={loadTransactions}
+          format={formatValue}
+          onClose={() => setTransactions(undefined)}
+        />
+      )}
     </>
   );
 }
