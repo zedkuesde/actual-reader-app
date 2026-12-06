@@ -21,7 +21,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "npm test -- --coverage",
-    "test:e2e": "playwright test web/e2e --pass-with-no-tests",
+    "test:e2e": "playwright test web/e2e --output=node_modules/.cache/playwright-results",
     "build": "tsc && npm run build -w web"
   },
   "devDependencies": {

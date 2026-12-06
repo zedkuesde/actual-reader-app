@@ -1,0 +1,627 @@
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { createRoot } from 'react-dom/client';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { z } from 'zod';
+import {
+  cardInputSchema,
+  cardSchema,
+  cardsSchema,
+} from '../../shared/src/card.ts';
+import type { Card, CardInput } from '../../shared/src/card.ts';
+import {
+  queryResultSchema,
+  querySpecSchema,
+} from '../../shared/src/query-spec.ts';
+import type { QueryResult, QuerySpec } from '../../shared/src/query-spec.ts';
+
+const requestError = z.object({ error: z.object({ message: z.string() }) });
+const genericError = 'Une erreur est survenue. Réessayez.';
+const currency = new Intl.NumberFormat('fr-FR', {
+  style: 'currency',
+  currency: 'EUR',
+});
+const numbers = new Intl.NumberFormat('fr-FR');
+const colors = [
+  '#2457a5',
+  '#007f77',
+  '#a35413',
+  '#7055a1',
+  '#a23755',
+  '#49729c',
+];
+const kinds: Record<QuerySpec['kind'], string> = {
+  stat: 'Statistique',
+  bar: 'Barres',
+  line: 'Courbe',
+  donut: 'Anneau',
+  table: 'Tableau',
+};
+const emptySpec: QuerySpec = {
+  kind: 'stat',
+  measure: 'sum',
+  filters: { tags: [], categories: [], payees: [], accounts: [] },
+  period: { type: 'relative', value: 'this_month' },
+  groupBy: null,
+};
+
+function messageOf(error: unknown) {
+  return error instanceof Error ? error.message : genericError;
+}
+
+async function request(
+  path: string,
+  method: string,
+  body?: unknown,
+  signal?: AbortSignal,
+) {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      signal,
+      ...(body === undefined
+        ? {}
+        : {
+            body: JSON.stringify(body),
+            headers: { 'content-type': 'application/json' },
+          }),
+    });
+  } catch {
+    throw new Error(genericError);
+  }
+  if (!response.ok) {
+    const parsed = requestError.safeParse(
+      await response.json().catch(() => undefined),
+    );
+    throw new Error(parsed.success ? parsed.data.error.message : genericError);
+  }
+  return response;
+}
+
+async function parseResponse<T>(response: Response, schema: z.ZodType<T>) {
+  const parsed = schema.safeParse(await response.json().catch(() => undefined));
+  if (!parsed.success) throw new Error(genericError);
+  return parsed.data;
+}
+
+function formatValue(value: number, measure: QuerySpec['measure']) {
+  return measure === 'count'
+    ? numbers.format(value)
+    : currency.format(value / 100);
+}
+
+function periodLabel(period: QuerySpec['period']) {
+  if (period.type === 'custom') return `Du ${period.start} au ${period.end}`;
+  return {
+    this_month: 'Ce mois-ci',
+    last_month: 'Mois précédent',
+    last_3_months: 'Trois mois complets précédents',
+    ytd: 'Depuis le début de l’année',
+  }[period.value];
+}
+
+function Result({ spec, result }: { spec: QuerySpec; result: QueryResult }) {
+  const format = (value: number) => formatValue(value, spec.measure);
+  if (spec.kind === 'stat')
+    return <output className="stat">{format(result.total)}</output>;
+
+  const rows =
+    spec.groupBy === null
+      ? [{ key: 'total', label: 'Total', value: result.total }]
+      : result.groups;
+  if (rows.length === 0)
+    return <p className="muted">Aucune donnée sur cette période.</p>;
+
+  if (spec.kind === 'table')
+    return (
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Groupe</th>
+              <th>Valeur</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.key}>
+                <td>{row.label}</td>
+                <td>{format(row.value)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+
+  if (spec.kind === 'donut') {
+    const sectors = rows
+      .filter(({ value }) => value !== 0)
+      .map((row, index) => ({
+        ...row,
+        magnitude: Math.abs(row.value),
+        color: colors[index % colors.length],
+      }));
+    if (sectors.length === 0)
+      return <p className="muted">Toutes les valeurs sont nulles.</p>;
+    return (
+      <>
+        <div className="chart" role="img" aria-label="Graphique en anneau">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={sectors}
+                dataKey="magnitude"
+                nameKey="label"
+                innerRadius="55%"
+                outerRadius="84%"
+                stroke="none"
+              >
+                {sectors.map(({ key, color }) => (
+                  <Cell key={key} fill={color} />
+                ))}
+              </Pie>
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+        <ul className="legend" aria-label="Valeurs de l’anneau">
+          {sectors.map(({ key, label, value, color }) => (
+            <li key={key}>
+              <span aria-hidden="true" style={{ color }}>
+                ●
+              </span>
+              {label} : {format(value)}
+            </li>
+          ))}
+        </ul>
+        {sectors.some(({ value }) => value < 0) && (
+          <p className="muted">
+            Les parts sont calculées sur la valeur absolue.
+          </p>
+        )}
+      </>
+    );
+  }
+
+  const axes = [
+    <CartesianGrid key="grid" vertical={false} stroke="#dfe7f3" />,
+    <XAxis key="x" dataKey="label" />,
+    <YAxis key="y" width={76} tickFormatter={format} />,
+    <Tooltip key="tip" formatter={(value) => format(Number(value))} />,
+  ];
+  return (
+    <div
+      className="chart"
+      role="img"
+      aria-label={spec.kind === 'line' ? 'Courbe' : 'Graphique en barres'}
+    >
+      <ResponsiveContainer width="100%" height="100%">
+        {spec.kind === 'line' ? (
+          <LineChart data={rows}>
+            {axes}
+            <Line
+              type="linear"
+              dataKey="value"
+              name="Valeur"
+              stroke="#2457a5"
+              strokeWidth={2}
+            />
+          </LineChart>
+        ) : (
+          <BarChart data={rows}>
+            {axes}
+            <Bar dataKey="value" name="Valeur" fill="#2457a5" />
+          </BarChart>
+        )}
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function QueryValue({ spec }: { spec: QuerySpec }) {
+  const [result, setResult] = useState<QueryResult>();
+  const [error, setError] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setResult(undefined);
+    setError(undefined);
+    void request('/api/query', 'POST', { spec }, controller.signal)
+      .then((response) => parseResponse(response, queryResultSchema))
+      .then((data) => {
+        if (!controller.signal.aborted) setResult(data);
+      })
+      .catch((failure: unknown) => {
+        if (!controller.signal.aborted) setError(messageOf(failure));
+      });
+    return () => controller.abort();
+  }, [spec, attempt]);
+
+  if (error)
+    return (
+      <div className="error" role="alert">
+        <p>{error}</p>
+        <button onClick={() => setAttempt((value) => value + 1)}>
+          Réessayer
+        </button>
+      </div>
+    );
+  if (!result)
+    return (
+      <p role="status" className="loading">
+        Chargement de la carte…
+      </p>
+    );
+  return <Result spec={spec} result={result} />;
+}
+
+function draftSpec(json: string): QuerySpec | undefined {
+  try {
+    const parsed = querySpecSchema.safeParse(JSON.parse(json));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+interface EditorProps {
+  card: Card | null;
+  onSave: (input: CardInput) => Promise<void>;
+  onClose: () => void;
+}
+
+function CardEditor({ card, onSave, onClose }: EditorProps) {
+  const [title, setTitle] = useState(card?.title ?? '');
+  const [text, setText] = useState(card?.prompt.text ?? '');
+  const [json, setJson] = useState(
+    JSON.stringify(card?.spec ?? emptySpec, null, 2),
+  );
+  const [preview, setPreview] = useState<QuerySpec>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const spec = draftSpec(json);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const parsed = cardInputSchema.safeParse({
+      title,
+      prompt: { text, mentions: card?.prompt.mentions ?? [] },
+      spec,
+    });
+    if (!parsed.success) {
+      setError(
+        spec
+          ? 'Saisissez un titre pour la carte.'
+          : 'Le JSON de la spécification est invalide.',
+      );
+      return;
+    }
+    setBusy(true);
+    setError(undefined);
+    try {
+      await onSave(parsed.data);
+    } catch (failure) {
+      setError(messageOf(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="editor">
+      <h1>{card ? 'Modifier la carte' : 'Nouvelle carte'}</h1>
+      <form onSubmit={submit}>
+        <label>
+          Titre
+          <input
+            required
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+        </label>
+        <label>
+          Prompt
+          <textarea
+            rows={2}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+        </label>
+        <label>
+          Type de carte
+          <select
+            value={spec?.kind ?? ''}
+            disabled={!spec}
+            onChange={(event) => {
+              if (!spec) return;
+              const kind = querySpecSchema.shape.kind.parse(event.target.value);
+              const groupBy =
+                spec.groupBy ??
+                (kind === 'line'
+                  ? 'month'
+                  : kind === 'stat'
+                    ? null
+                    : 'category');
+              setJson(JSON.stringify({ ...spec, kind, groupBy }, null, 2));
+              setPreview(undefined);
+            }}
+          >
+            {!spec && <option value="">JSON invalide</option>}
+            {Object.entries(kinds).map(([kind, label]) => (
+              <option key={kind} value={kind}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          JSON de la spécification
+          <textarea
+            className="json-input"
+            rows={12}
+            value={json}
+            spellCheck={false}
+            onChange={(event) => {
+              setJson(event.target.value);
+              setPreview(undefined);
+            }}
+          />
+        </label>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="actions">
+          <button type="submit" className="primary" disabled={busy}>
+            Enregistrer
+          </button>
+          <button
+            type="button"
+            disabled={!spec || busy}
+            onClick={() => setPreview(spec)}
+          >
+            Afficher l’aperçu
+          </button>
+          <button type="button" disabled={busy} onClick={onClose}>
+            Annuler
+          </button>
+        </div>
+      </form>
+      {preview && (
+        <div className="preview">
+          <h2>Aperçu</h2>
+          <QueryValue spec={preview} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function App() {
+  const [cards, setCards] = useState<Card[]>();
+  const [editor, setEditor] = useState<{ card: Card | null }>();
+  const [demo, setDemo] = useState(false);
+  const [error, setError] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setError(undefined);
+    void request('/api/cards', 'GET', undefined, controller.signal)
+      .then(async (response) => ({
+        cards: await parseResponse(response, cardsSchema),
+        demo: response.headers.get('X-Actual-Reader-Demo') === 'true',
+      }))
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setCards(data.cards);
+        setDemo(data.demo);
+      })
+      .catch((failure: unknown) => {
+        if (!controller.signal.aborted) setError(messageOf(failure));
+      });
+    return () => controller.abort();
+  }, [attempt]);
+
+  async function save(input: CardInput) {
+    const previous = editor?.card;
+    const path = previous
+      ? `/api/cards/${encodeURIComponent(previous.id)}`
+      : '/api/cards';
+    const stored = await parseResponse(
+      await request(path, previous ? 'PUT' : 'POST', input),
+      cardSchema,
+    );
+    setCards((items) =>
+      previous
+        ? items?.map((card) => (card.id === stored.id ? stored : card))
+        : [...(items ?? []), stored],
+    );
+    setEditor(undefined);
+  }
+
+  async function updateDashboard(operation: () => Promise<void>) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await operation();
+    } catch (failure) {
+      setError(messageOf(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function remove(card: Card) {
+    void updateDashboard(async () => {
+      await request(`/api/cards/${encodeURIComponent(card.id)}`, 'DELETE');
+      setCards((items) => items?.filter(({ id }) => id !== card.id));
+    });
+  }
+
+  function move(index: number, offset: number) {
+    if (!cards) return;
+    const ids = cards.map(({ id }) => id);
+    const destination = index + offset;
+    if (destination < 0 || destination >= ids.length) return;
+    [ids[index], ids[destination]] = [ids[destination], ids[index]];
+    void updateDashboard(async () => {
+      setCards(
+        await parseResponse(
+          await request('/api/cards/reorder', 'POST', { ids }),
+          cardsSchema,
+        ),
+      );
+    });
+  }
+
+  return (
+    <>
+      <header>
+        <div className="shell navigation">
+          <span className="brand">Actual Reader</span>
+          <nav aria-label="Navigation principale">
+            <button
+              aria-current={editor ? undefined : 'page'}
+              onClick={() => setEditor(undefined)}
+            >
+              Tableau de bord
+            </button>
+            <button
+              aria-current={editor ? 'page' : undefined}
+              onClick={() => setEditor({ card: null })}
+            >
+              Prompt
+            </button>
+          </nav>
+        </div>
+      </header>
+      <main className="shell">
+        {demo && <p className="banner">Mode démo · Données fictives</p>}
+        {editor ? (
+          <CardEditor
+            key={editor.card?.id ?? 'new'}
+            card={editor.card}
+            onSave={save}
+            onClose={() => setEditor(undefined)}
+          />
+        ) : (
+          <>
+            <div className="dashboard-title">
+              <h1>Tableau de bord</h1>
+              {!cards || cards.length > 0 ? (
+                <button
+                  className="primary"
+                  disabled={busy || !cards}
+                  onClick={() => setEditor({ card: null })}
+                >
+                  Ajouter une carte
+                </button>
+              ) : null}
+            </div>
+            {error && (
+              <div className="error" role="alert">
+                <p>{error}</p>
+                <button onClick={() => setAttempt((value) => value + 1)}>
+                  Réessayer
+                </button>
+              </div>
+            )}
+            {!cards && !error && (
+              <p className="loading" role="status">
+                Chargement du tableau de bord…
+              </p>
+            )}
+            {cards?.length === 0 && (
+              <div className="empty">
+                <p>Aucune carte pour le moment.</p>
+                <button
+                  className="primary"
+                  onClick={() => setEditor({ card: null })}
+                >
+                  Ajouter une carte
+                </button>
+              </div>
+            )}
+            {cards && cards.length > 0 && (
+              <div className="grid">
+                {cards.map((card, index) => (
+                  <article
+                    key={card.id}
+                    className="card"
+                    aria-label={card.title}
+                  >
+                    <div className="card-top">
+                      <div>
+                        <h2>{card.title}</h2>
+                        <p className="period">
+                          {periodLabel(card.spec.period)}
+                        </p>
+                      </div>
+                      <div className="actions">
+                        <button
+                          disabled={busy || index === 0}
+                          onClick={() => move(index, -1)}
+                          aria-label={`Monter ${card.title}`}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          disabled={busy || index === cards.length - 1}
+                          onClick={() => move(index, 1)}
+                          aria-label={`Descendre ${card.title}`}
+                        >
+                          ↓
+                        </button>
+                      </div>
+                    </div>
+                    <QueryValue spec={card.spec} />
+                    <div className="actions">
+                      <button
+                        disabled={busy}
+                        onClick={() => setEditor({ card })}
+                      >
+                        Modifier
+                      </button>
+                      <button
+                        disabled={busy}
+                        className="danger"
+                        onClick={() => remove(card)}
+                      >
+                        Supprimer
+                      </button>
+                    </div>
+                    <details>
+                      <summary>JSON de la spécification</summary>
+                      <pre>{JSON.stringify(card.spec, null, 2)}</pre>
+                    </details>
+                  </article>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </>
+  );
+}
+
+const root = document.getElementById('root');
+if (root) createRoot(root).render(<App />);
