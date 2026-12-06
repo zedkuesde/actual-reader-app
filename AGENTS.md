@@ -1,33 +1,45 @@
-# AGENTS.md - regles pour les agents de developpement
+# AGENTS.md
 
-Lis d'abord : docs/CAHIER_DES_CHARGES.md, docs/PROGRESS.md et ce fichier. Ne sors pas du perimetre du jalon en cours.
+Lis d'abord : docs/CAHIER_DES_CHARGES.md (section 0), docs/SECURITY.md, docs/TESTING.md, docs/OPERATIONS.md, docs/PROGRESS.md, docs/api-capabilities.md.
+
+## Porte d'entree
+Si docs/api-capabilities.md est absent ou n'a pas la ligne STATUS: VALIDATED : ecris-le dans docs/PROGRESS.md et arrete-toi.
 
 ## Regles absolues
-1. Depot public : ne jamais committer de secret, de .env, de donnees bancaires, de noms de beneficiaires reels ni de fichiers de budget. Les fixtures sont inventees.
-2. Actual est en lecture seule. Aucune ecriture dans Actual avant le jalon J12 et seulement avec ENABLE_WRITE=true.
-3. Jamais de commit direct sur main. Tu ne fusionnes pas les PR toi-meme.
-4. Montants en entiers (centimes). Aucun calcul d'argent dans le LLM.
-5. Si une decision n'est pas dans le cahier des charges, choisis l'option la plus simple et la plus sure, puis note-la dans docs/PROGRESS.md (section Decisions). N'invente pas de fonctionnalite.
+1. Depot public : jamais de secret, .env, donnee bancaire, nom de beneficiaire reel, fichier de budget. Fixtures synthetiques uniquement.
+2. Actual en lecture seule jusqu'a J13.
+3. Jamais de push sur main. Integration par la branche dev (voir ci-dessous).
+4. Montants en centimes entiers. Aucun calcul d'argent par le LLM.
+5. Decision absente du cahier des charges : choisis l'option la plus simple et la plus sure, note-la dans PROGRESS.md (Decisions). N'ajoute pas de fonctionnalite.
 
-## Workflow par jalon (a repeter pour J1, J2, ...)
-1. Branche : feat/jN-slug-court. Pars de main si la PR precedente est fusionnee, sinon de la branche du jalon precedent (PR empilees) et indique-le dans la PR.
-2. Plan : ecris dans docs/PROGRESS.md les taches du jalon (cases a cocher) avant de coder.
-3. Developpement : petits commits au format conventionnel (feat:, fix:, test:, docs:, chore:).
-4. Tests : ajoute des tests pour chaque comportement nouveau. Execute npm run lint, npm run typecheck, npm test, et docker build. Tout doit passer. Ne desactive jamais un test pour le faire passer.
-5. Verification : confirme chaque critere d'acceptation du jalon, un par un.
-6. Suivi : mets a jour docs/PROGRESS.md (statut, date, resume, decisions, points ouverts, commandes de verification).
-7. PR : titre 'Jn - titre du jalon'. Description : resume, captures ou sorties de test, criteres d'acceptation coches, risques, comment tester. Etiquette le jalon.
-8. Passe au jalon suivant seulement si les tests passent et que la PR est ouverte. Si tu es bloque, note le blocage dans PROGRESS.md et arrete-toi.
+## Branches et PR
+- Cree la branche dev depuis main si elle n'existe pas.
+- Chaque jalon : branche feat/jN-slug depuis dev, une PR vers dev.
+- Tu peux fusionner (squash) ta PR dans dev quand la CI est verte et que tous les criteres [AUTO] sont coches. Passe ensuite au jalon suivant depuis dev a jour.
+- Seul l'humain fusionne dev dans main.
+
+## Workflow d'un jalon
+1. Ecris le plan (cases a cocher) dans docs/PROGRESS.md.
+2. Code par petits commits conventionnels (feat:, fix:, test:, docs:, chore:).
+3. Ecris les tests en meme temps que le code (voir docs/TESTING.md). Lance : npm run lint, typecheck, test, build, et docker build.
+4. Verifie chaque critere [AUTO], un par un. Liste les criteres [HUMAIN] dans PROGRESS.md (tableau Validations humaines).
+5. Mets a jour PROGRESS.md (statut, date, resume, decisions, points ouverts, commandes de verification).
+6. PR : titre 'Jn - titre', description avec resume, criteres coches, risques, comment tester. Verifie qu'aucun secret n'est dans le diff.
+
+## Limites de l'environnement
+Tu n'as pas acces a Actual, au LLM ni au VPS. Utilise FakeActualClient, FakeLlm, fixtures et conteneurs jetables. Ne tente jamais d'appeler un service reel. Tout ce qui demande un vrai service est un critere [HUMAIN].
+
+## Echecs
+Un test qui echoue apres 3 tentatives de correction : arrete-toi, note le blocage et ce que tu as essaye dans PROGRESS.md, ne passe pas au jalon suivant. Ne desactive jamais un test, ne baisse jamais un seuil de couverture pour passer.
 
 ## Qualite
-- TypeScript strict, pas de any non justifie.
-- Valide toutes les entrees et sorties externes avec Zod (requetes HTTP, sorties LLM).
-- Le LLM produit uniquement du JSON conforme a un schema. Le code execute et calcule.
-- Pas de dependance lourde sans raison. Justifie chaque ajout dans la PR.
-- Erreurs explicites cote utilisateur, sans fuite de details internes.
+- TypeScript strict, pas de any non justifie. Zod pour toute entree ou sortie externe (HTTP, LLM, Actual).
+- Le LLM produit du JSON valide par schema ; le code execute et calcule.
+- Dependance nouvelle : justifie-la dans la PR.
+- Erreurs claires pour l'utilisateur, sans details internes. Journaux sans libelles ni montants.
 
-## Commandes attendues (a creer en J1)
-npm run dev | npm run lint | npm run typecheck | npm test | npm run build | docker compose up --build
+## Commandes (creees en J1)
+npm run dev | lint | typecheck | test | test:e2e | build | docker compose -f deploy/docker-compose.yml up --build
 
-## Definition of done d'un jalon
-Criteres d'acceptation valides, CI verte, PROGRESS.md a jour, PR ouverte, aucun secret dans le diff.
+## Definition of done
+Criteres [AUTO] coches, CI verte, PROGRESS.md a jour, PR ouverte ou fusionnee dans dev, aucun secret dans le diff.

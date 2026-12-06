@@ -1,59 +1,64 @@
-# Jalon J0 - Test de l'API Actual
+# Jalon J0 - Acces et test de l'API (humain)
 
-Objectif : verifier, sur ton vrai budget et en lecture seule, ce que l'API expose avant de coder l'application.
+Objectif : valider les acces et ce que l'API expose avant de lancer les jalons de dev. Ce jalon s'execute sur ta machine, pas dans l'environnement de l'agent : il doit atteindre ton VPS et ton endpoint LLM.
 
 ## 1. Preparation
-1. Mets Actual a jour (serveur et client) et exporte une sauvegarde du budget (Parametres, Exporter les donnees).
-2. Verifie la version de Node demandee par le paquet @actual-app/api (champ engines de son package.json, ou la page https://actualbudget.org/docs/api/). Utilise une version compatible, Node 22 LTS en general.
-3. Recupere l'URL du serveur (celle servie par Caddy en HTTPS) et le mot de passe du serveur.
-4. Recupere l'identifiant de synchronisation : Parametres, Afficher les parametres avances, ID de synchronisation. Si le budget a un chiffrement de bout en bout, note aussi son mot de passe.
-5. Cree un fichier .env a la racine du dossier de test (jamais committe) :
+1. Mets Actual a jour et exporte une sauvegarde du budget.
+2. Verifie la version de Node demandee par @actual-app/api (champ engines ou https://actualbudget.org/docs/api/). Note-la.
+3. Recupere : URL du serveur (HTTPS), mot de passe du serveur, ID de synchronisation (Parametres, parametres avances), mot de passe de chiffrement de bout en bout s'il existe.
+4. Pour le LLM : LLM_BASE_URL, LLM_API_KEY, LLM_MODEL.
+5. Cree tools/api-test/.env (jamais committe) :
 ```text
 ACTUAL_SERVER_URL=https://actual.example.com
 ACTUAL_PASSWORD=...
 ACTUAL_SYNC_ID=...
 ACTUAL_E2E_PASSWORD=
 ACTUAL_DATA_DIR=./.actual-cache
+LLM_BASE_URL=
+LLM_API_KEY=
+LLM_MODEL=
+TEST_TAG=
+TEST_TRANSACTION_ID=
 ```
-6. Verifie que .env et .actual-cache sont dans .gitignore. Le depot est public.
 
-## 2. Lancement
+## 2. Prompt Codex pour creer le script (branche chore/j0-api-test, PR vers main)
 ```text
-cd scripts/api-test
+Dans zedkuesde/actual-reader-app, lis AGENTS.md puis cree tools/api-test/ (package Node + TypeScript ESM independant, hors workspaces) avec @actual-app/api et dotenv. Lecture seule par defaut. Fournis .env.example et ajoute .env, .actual-cache et api-test-raw/ au .gitignore. Aucune donnee reelle dans le depot.
+
+Verifications (chacune isolee en try/catch, statut PASS / FAIL / SKIP, duree) :
+0. Acces : serveur joignable en HTTPS, authentification acceptee.
+1. init et downloadBudget (temps mesure).
+2. Comptes (nombre, on/off budget, fermes).
+3. Categories et groupes (nombres).
+4. Beneficiaires (nombre).
+5. Tags : getTags s'il existe, sinon SKIP avec explication.
+6. Transactions des 90 derniers jours : nombre par compte, liste des cles disponibles (sans valeurs).
+7. #tags dans les notes : tags distincts et occurrences.
+8. runQuery avec le builder q : somme par mois pour TEST_TAG et pour une categorie ; verifie si groupBy mois est possible.
+9. Transactions fractionnees : representation dans getTransactions et runQuery.
+10. sync apres lecture.
+11. Option --bank-sync : runBankSync, resume (comptes traites, transactions ajoutees), fournisseur utilise.
+12. Option --write (exige TEST_TRANSACTION_ID) : ajoute ' #apitest' aux notes, relit, restaure, verifie la restauration.
+13. LLM : un appel de test avec un texte fixe sans donnee personnelle ; verifie qu'une reponse JSON structuree est possible.
+14. shutdown dans tous les cas.
+
+Sortie : docs/api-capabilities.md, sans aucun montant, beneficiaire ni note, avec ce format :
+STATUS: NOT_VALIDATED
+NODE_VERSION, ACTUAL_API_VERSION, DOWNLOAD_SECONDS, GETTAGS (yes/no), TAGS_IN_NOTES (yes/no), RUNQUERY_GROUP_BY_MONTH (yes/no), SPLITS_BEHAVIOR (texte court), RUNBANKSYNC_ENABLE_BANKING (yes/no/untested), WRITE_REVERSIBLE (yes/no/untested), LLM_STRUCTURED_OUTPUT (yes/no), ACCESS_ACTUAL (ok/ko), ACCESS_LLM (ok/ko), puis une section Conclusions pour l'app.
+Le rapport detaille brut va dans api-test-raw/ (ignore par git).
+```
+
+## 3. Execution et validation
+```text
+cd tools/api-test
 npm install
-npm run api-test
+npm run api-test            # lecture seule
+npm run api-test -- --bank-sync
+npm run api-test -- --write # apres la sauvegarde
 ```
-Options : --bank-sync (lance runBankSync), --write (test d'ecriture reversible sur une transaction : renseigne TEST_TRANSACTION_ID dans .env). Ne lance --write qu'apres la sauvegarde.
+1. Relis docs/api-capabilities.md. Verifie qu'il ne contient aucune donnee personnelle.
+2. Si ACCESS_ACTUAL et ACCESS_LLM sont ok, remplace la premiere ligne par STATUS: VALIDATED.
+3. Commit et fusionne dans main (PR). Mets a jour docs/PROGRESS.md (J0).
+4. Lance ensuite docs/PROMPT_LANCEMENT_DEV.md.
 
-## 3. Lecture du rapport
-Le script genere docs/api-test-report.md (valeurs sensibles masquees). Questions a trancher :
-- getTags existe-t-il et renvoie-t-il tes tags ?
-- Les #tags des notes sont-ils retrouves ?
-- runQuery permet-il de sommer par mois et par tag ?
-- runBankSync fonctionne-t-il avec Enable Banking ?
-- Temps de telechargement du budget ? L'ecriture de test est-elle reversible ?
-Reporte les reponses dans docs/PROGRESS.md (Points ouverts).
-
-## 4. Prompt Codex pour creer le script de test
-```text
-Dans le depot zedkuesde/actual-reader-app, cree un script de test de l'API Actual dans scripts/api-test/ sur une branche chore/j0-api-test, puis ouvre une PR. Lis AGENTS.md avant de commencer.
-
-Contraintes : Node + TypeScript (ESM), paquet @actual-app/api, dotenv. Lecture seule par defaut. Variables : ACTUAL_SERVER_URL, ACTUAL_PASSWORD, ACTUAL_SYNC_ID, ACTUAL_E2E_PASSWORD (optionnel), ACTUAL_DATA_DIR. Fournis .env.example et ajoute .env et .actual-cache au .gitignore. Aucune donnee reelle dans le depot.
-
-Le script execute ces verifications, chacune isolee dans un try/catch, avec statut PASS / FAIL / SKIP et duree :
-1. Connexion (init) et telechargement du budget (downloadBudget), avec mesure du temps.
-2. Liste des comptes (nombre, on budget / off budget, fermes).
-3. Categories et groupes.
-4. Beneficiaires (nombre uniquement).
-5. Tags : appelle getTags s'il existe ; sinon SKIP avec explication.
-6. Transactions des 90 derniers jours par compte (nombre) et exemple de champs disponibles (liste des cles, sans valeurs).
-7. Extraction des #tags dans les notes (liste des tags distincts avec leur nombre d'occurrences).
-8. runQuery avec le builder q : somme des montants par mois pour un tag donne (TEST_TAG, optionnel) et pour une categorie donnee.
-9. Transactions fractionnees (split) : comment elles apparaissent dans getTransactions et runQuery.
-10. Appel sync apres lecture.
-11. Avec --bank-sync uniquement : runBankSync, resultat resume (comptes traites, transactions ajoutees) ; note le fournisseur utilise.
-12. Avec --write uniquement : sur TEST_TRANSACTION_ID, ajoute ' #apitest' aux notes via updateTransaction, relit, puis restaure les notes d'origine et verifie la restauration. Refuse de s'executer sans TEST_TRANSACTION_ID.
-13. Toujours terminer par shutdown.
-
-Sortie : un rapport Markdown docs/api-test-report.md. Masque les montants individuels, les noms de beneficiaires et les notes : n'affiche que des comptages, des cles et des durees. Ajoute en fin de rapport une section 'Conclusions pour l'app' repondant a : tags lisibles via l'API ? runQuery suffisant ? runBankSync compatible Enable Banking ? Ajoute docs/API_TEST.md dans le README du script. Pas de commit du rapport genere (ajoute-le au .gitignore) : je le relirai en local.
-```
+Si un point est ko : corrige l'acces (URL, mot de passe, reseau, cle) et relance. Ne lance pas le dev tant que STATUS n'est pas VALIDATED.
