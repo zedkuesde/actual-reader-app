@@ -149,15 +149,22 @@ test('a failed migration rolls back its schema changes and recorded versions', a
   const directory = await mkdtemp(join(tmpdir(), 'actual-reader-migration-'));
   const file = join(directory, 'app.sqlite');
   try {
-    openAppDatabase(file).close();
+    const initialized = openAppDatabase(file);
+    const applied = initialized
+      .prepare<[], { version: number }>(
+        'SELECT version FROM schema_migrations ORDER BY version',
+      )
+      .all();
+    initialized.close();
+    const nextVersion = (applied.at(-1)?.version ?? 0) + 1;
     const migrations = join(directory, 'migrations');
     await mkdir(migrations);
     await writeFile(
-      join(migrations, '003-probe.sql'),
+      join(migrations, `${nextVersion}-probe.sql`),
       'CREATE TABLE rollback_probe (id INTEGER);',
     );
     await writeFile(
-      join(migrations, '004-invalid.sql'),
+      join(migrations, `${nextVersion + 1}-invalid.sql`),
       'CREATE TABLE invalid (',
     );
     expect(() => openAppDatabase(file, migrations)).toThrow();
@@ -168,7 +175,7 @@ test('a failed migration rolls back its schema changes and recorded versions', a
         db
           .prepare('SELECT version FROM schema_migrations ORDER BY version')
           .all(),
-      ).toEqual([{ version: 1 }, { version: 2 }]);
+      ).toEqual(applied);
       expect(
         db
           .prepare('SELECT name FROM sqlite_master WHERE name = ?')

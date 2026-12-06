@@ -20,6 +20,7 @@ import { makeDefaultLlmClient } from './llm/client.ts';
 import type { LlmClientFactory } from './llm/client.ts';
 import { registerPromptRoutes } from './llm/prompt-routes.ts';
 import { registerAskRoutes } from './llm/ask-routes.ts';
+import { registerCoupleRoutes } from './couple/couple-routes.ts';
 
 export interface AppOptions {
   serveWeb?: boolean;
@@ -81,6 +82,7 @@ export async function buildApp({
   registerMetaRoutes(app, actual);
   registerQueryRoutes(app, actual, now);
   registerCardRoutes(app, db, now, demo);
+  registerCoupleRoutes(app, db, actual, now);
   const createLlm = makeLlmClient ?? (() => makeDefaultLlmClient(demo));
   registerPromptRoutes(app, actual, createLlm);
   registerAskRoutes(app, actual, createLlm, now);

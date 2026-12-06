@@ -41,6 +41,7 @@ test('gérer les cartes et épingler une question depuis le tableau de bord', as
       serveWeb: true,
       webRoot,
       makeActualClient: () => new FakeActualClient(fixture),
+      now: () => new Date('2025-03-10T12:00:00Z'),
       demo: true,
     });
     const url = await app.listen({ host: '127.0.0.1', port: 0 });
@@ -195,6 +196,41 @@ test('gérer les cartes et épingler une question depuis le tableau de bord', as
     await transactions.getByRole('button', { name: 'Précédente' }).click();
     await expect(transactionRows).toHaveCount(50);
     await page.keyboard.press('Escape');
+
+    await pinned.getByRole('button', { name: 'Voir les transactions' }).click();
+    await transactions
+      .getByRole('row')
+      .filter({ hasText: '2025-01-31' })
+      .getByRole('button', { name: 'Suivre cette dépense' })
+      .click();
+    await expect(
+      page.getByRole('heading', { name: 'Couple', exact: true }),
+    ).toBeFocused();
+    await page.getByLabel('Salaire de A (€)').fill('2500');
+    await page.getByLabel('Salaire de B (€)').fill('1500');
+    await page.getByLabel('Charges communes du mois (€)').fill('2000');
+    await page
+      .getByRole('button', { name: 'Enregistrer les paramètres' })
+      .click();
+    await page.getByRole('button', { name: 'Enregistrer la dépense' }).click();
+    await expect(
+      page.getByText('Cette transaction est enregistrée.'),
+    ).toBeVisible();
+    await page.getByLabel('Mois', { exact: true }).fill('2025-02');
+    await expect(page.getByText(/Report en faveur de A.*6,17/)).toBeVisible();
+    await page.getByRole('button', { name: 'Confirmer le versement' }).click();
+    await expect(
+      page.getByText('Versement confirmé le 2025-03-10.'),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('rowheader', { name: '2025-02' }),
+    ).toBeVisible();
+    await page.getByLabel('Mois', { exact: true }).fill('2025-03');
+    await expect(
+      page.getByRole('button', { name: 'Confirmer le versement' }),
+    ).toBeVisible();
+    await expect(page.getByText(/Report en faveur de A/)).toHaveCount(0);
+
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(
       page.getByRole('heading', { name: 'Connexion' }),

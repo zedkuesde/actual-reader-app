@@ -46,6 +46,8 @@ import {
 import type { TransactionSort } from '../../shared/src/transactions.ts';
 import type { MentionCatalog } from './prompt-editor.tsx';
 import { AskPanel } from './ask-panel.tsx';
+import { Couple } from './couple.tsx';
+import type { ExpenseTransaction } from './couple.tsx';
 import { TransactionPanel } from './transaction-panel.tsx';
 import type { TransactionSelection } from './transaction-panel.tsx';
 
@@ -147,6 +149,16 @@ async function askQuestion(question: string, signal: AbortSignal) {
     await request('/api/ask', 'POST', { question }, signal),
     askResponseSchema,
   );
+}
+
+async function coupleRequest<T>(
+  path: string,
+  method: 'GET' | 'PUT' | 'POST',
+  schema: z.ZodType<T>,
+  body?: unknown,
+  signal?: AbortSignal,
+) {
+  return parseResponse(await request(path, method, body, signal), schema);
 }
 
 async function loadTransactions(
@@ -807,6 +819,7 @@ function LoginForm({ onLogin }: { onLogin: () => void }) {
 
 function App() {
   const [cards, setCards] = useState<Card[]>();
+  const [couple, setCouple] = useState<{ transaction?: ExpenseTransaction }>();
   const [transactions, setTransactions] = useState<TransactionSelection>();
   const [editor, setEditor] = useState<{ card: Card | null }>();
   const [demo, setDemo] = useState(false);
@@ -819,6 +832,7 @@ function App() {
     function sessionLost() {
       setCards(undefined);
       setEditor(undefined);
+      setCouple(undefined);
       setTransactions(undefined);
       setDemo(false);
       setNeedsLogin(true);
@@ -907,16 +921,31 @@ function App() {
           <span className="brand">Actual Reader</span>
           <nav aria-label="Navigation principale">
             <button
-              aria-current={editor ? undefined : 'page'}
-              onClick={() => setEditor(undefined)}
+              aria-current={editor || couple ? undefined : 'page'}
+              onClick={() => {
+                setEditor(undefined);
+                setCouple(undefined);
+              }}
             >
               Tableau de bord
             </button>
             <button
               aria-current={editor ? 'page' : undefined}
-              onClick={() => setEditor({ card: null })}
+              onClick={() => {
+                setCouple(undefined);
+                setEditor({ card: null });
+              }}
             >
               Prompt
+            </button>
+            <button
+              aria-current={couple ? 'page' : undefined}
+              onClick={() => {
+                setEditor(undefined);
+                setCouple({});
+              }}
+            >
+              Couple
             </button>
             {cards && (
               <button
@@ -936,7 +965,14 @@ function App() {
       </header>
       <main className="shell">
         {demo && <p className="banner">Mode démo · Données fictives</p>}
-        {editor ? (
+        {couple ? (
+          <Couple
+            transaction={couple.transaction}
+            dashboard={() => setCouple(undefined)}
+            formatCents={(amount) => formatValue(amount, 'sum')}
+            request={coupleRequest}
+          />
+        ) : editor ? (
           <CardEditor
             key={editor.card?.id ?? 'new'}
             card={editor.card}
@@ -1077,6 +1113,10 @@ function App() {
           load={loadTransactions}
           format={formatValue}
           onClose={() => setTransactions(undefined)}
+          onPickExpense={(transaction) => {
+            setTransactions(undefined);
+            setCouple({ transaction });
+          }}
         />
       )}
     </>
