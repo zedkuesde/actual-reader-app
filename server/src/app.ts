@@ -16,10 +16,14 @@ import {
   registerCardRoutes,
 } from './cards/card-routes.ts';
 import { registerQueryRoutes } from './query/query-routes.ts';
+import { makeDefaultLlmClient } from './llm/client.ts';
+import type { LlmClientFactory } from './llm/client.ts';
+import { registerPromptRoutes } from './llm/prompt-routes.ts';
 
 export interface AppOptions {
   serveWeb?: boolean;
   makeActualClient?: ActualClientFactory;
+  makeLlmClient?: LlmClientFactory;
   now?: () => Date;
   databaseFile?: string;
   webRoot?: string;
@@ -33,6 +37,7 @@ export interface AppOptions {
 export async function buildApp({
   serveWeb = false,
   makeActualClient = makeDefaultActualClient,
+  makeLlmClient,
   now = () => new Date(),
   databaseFile = ':memory:',
   webRoot = fileURLToPath(new URL('../../../web/dist', import.meta.url)),
@@ -75,6 +80,11 @@ export async function buildApp({
   registerMetaRoutes(app, actual);
   registerQueryRoutes(app, actual, now);
   registerCardRoutes(app, db, now, demo);
+  registerPromptRoutes(
+    app,
+    actual,
+    makeLlmClient ?? (() => makeDefaultLlmClient(demo)),
+  );
   app.addHook('onClose', async () => {
     try {
       await actual.close();

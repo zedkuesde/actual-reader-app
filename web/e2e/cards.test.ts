@@ -57,6 +57,9 @@ test('créer, modifier puis supprimer une carte depuis le tableau de bord', asyn
     await page.getByLabel('Fin', { exact: true }).fill('2025-02-01');
     await page.getByRole('button', { name: 'Insérer la période' }).click();
     await page.getByRole('button', { name: 'Générer', exact: true }).click();
+    await expect(
+      page.getByText('Somme du 2024-12-31 au 2025-02-01, avec 1 tag.'),
+    ).toBeVisible();
     await expect(page.locator('.preview').getByRole('status')).toContainText(
       '7,34',
     );

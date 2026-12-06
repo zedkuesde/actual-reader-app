@@ -12,8 +12,8 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J4 | Cartes et dashboard | Fusionne dans dev | #7 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J5 | Securite applicative | Fusionne dans dev | #8 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J6 | Exploitation et deploiement | Fusionne dans dev | #9 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J7 | Editeur de prompt guide | PR ouverte | #10 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J8 | Prompt vers carte (LLM) | A faire | - | - | |
+| J7 | Editeur de prompt guide | Fusionne dans dev | #10 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
+| J8 | Prompt vers carte (LLM) | PR ouverte | #11 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J9 | Questions libres | A faire | - | - | |
 | J10 | Cartes interactives | A faire | - | - | |
 | J11 | Fonctions couple | A faire | - | - | |
@@ -88,6 +88,15 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Commandes locales et construction Docker réussies.
 - [x] [AUTO] CI GitHub verte sur la PR.
 
+## J8 - Prompt vers carte
+
+- [x] [AUTO] Client LLM compatible OpenAI et client simulé pour la démo.
+- [x] [AUTO] Compilation sous session et CSRF, mentions bornées, réponse Zod et une reprise maximum.
+- [x] [AUTO] Refus explicites et description déterministe, avec conservation du PromptDoc.
+- [x] [AUTO] Tests de l'adaptateur et d'isolation des notes de transaction.
+- [x] [AUTO] Commandes locales et construction Docker réussies.
+- [x] [AUTO] CI GitHub verte sur la PR.
+
 ## Validations humaines
 
 | Jalon | Verification                                                          | Fait |
@@ -102,6 +111,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J6    | Effectuer une mise à jour d'essai puis forcer un rollback.            | Non  |
 | J6    | Activer le timer et vérifier la première sauvegarde.                  | Non  |
 | J7    | Donner un avis sur l'ergonomie de la saisie guidée.                   | Non  |
+| J8    | Essayer dix prompts avec le vrai modèle et noter les résultats.       | Non  |
 
 ## Decisions
 
@@ -126,6 +136,9 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - J7 : le texte d'un PromptDoc à mentions commence par `[[actual-reader-mentions:v1]]` et un saut de ligne. `[[n]]` représente la mention d'indice n. Les antislashs et crochets ouvrants littéraux sont échappés.
 - J7 : la dernière mention de période l'emporte. Un calendrier utilise l'identifiant `custom:YYYY-MM-DD:YYYY-MM-DD`. La mesure locale par défaut est la somme.
 - J7 : l'ouverture d'une carte conserve le prompt et le JSON enregistrés. Le bouton Générer remplace la spec à partir des mentions seules.
+- J8 : utiliser `response_format: json_object`, le format vérifié au J0, et valider QuerySpec avec Zod dans l'application.
+- J8 : n'envoyer que le texte masqué et les mentions autorisées. Les identifiants sont remplacés par des alias, et le modèle ne reçoit ni catalogue, ni note, ni outil.
+- J8 : une sortie `UNSUPPORTED` renvoie `VALIDATION` sans reprise. Une réponse hors schéma ou hors mentions a droit à une reprise avec l'erreur de validation.
 
 ## Points ouverts
 
@@ -133,4 +146,4 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - J4 : Vite signale un bundle initial de 782 Ko (227 Ko gzip). Le build aboutit.
 - J5 : les mises à jour Dependabot commenceront après l'arrivée de sa configuration sur la branche par défaut, lors de la fusion humaine vers `main`.
 - J6 : le contrôle de fraîcheur mentionné dans OPERATIONS est prévu au J12. `/readyz` suit le format de CONTRATS et ne vérifie que SQLite à ce stade.
-- J7 : l'interprétation du texte libre reste prévue au J8.
+- J8 : la qualité du vrai modèle reste à mesurer sur les dix prompts de la validation humaine.
