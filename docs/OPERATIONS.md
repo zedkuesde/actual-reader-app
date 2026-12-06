@@ -107,9 +107,14 @@ sudo systemctl start actual-reader-backup.service
 ```
 
 - `/healthz` est public et confirme que le processus répond.
-- `/readyz` exige une session. J6 vérifie SQLite. Les champs liés à la
-  synchronisation et au consentement restent à `null` jusqu'au J12, qui
-  ajoutera le contrôle de fraîcheur de 36 heures.
+- `/readyz` exige une session et renvoie la disponibilité SQLite, l'âge de la
+  dernière synchronisation réussie en heures et les jours restants au
+  consentement. Une synchronisation âgée de plus de 36 h est signalée dans
+  l'application; le consentement est averti dans ses 14 derniers jours.
+- Après saisie ou renouvellement du consentement par un administrateur,
+  enregistrer sa date ISO avec `npm run consent:set -- YYYY-MM-DD` dans le
+  conteneur app. La synchronisation planifiée est quotidienne; son déclenchement
+  réel dépend de la validation humaine de l'accès bancaire.
 - Pour renouveler le mot de passe Actual ou la clé LLM, changer la
   valeur côté fournisseur, remplacer la valeur dans `deploy/.env` et
   recréer le service. Pour les sessions, générer un nouveau secret
@@ -121,3 +126,4 @@ sudo systemctl start actual-reader-backup.service
 2. Tester une restauration complète dans un dossier de test.
 3. Effectuer une mise à jour d'essai puis forcer un rollback.
 4. Vérifier que le timer est actif et que la première sauvegarde est présente.
+5. Valider le déclenchement d'une synchronisation bancaire réelle et le renouvellement du consentement.

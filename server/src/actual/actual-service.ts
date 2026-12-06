@@ -97,6 +97,14 @@ export class ActualService {
     return this.readTransactions(dateRangeSchema.parse(range));
   }
 
+  runBankSync() {
+    return this.runSerially(async () => {
+      const client = (this.client ??= await this.makeClient());
+      if (!client.runBankSync) throw new Error('Bank sync is unavailable');
+      await client.runBankSync();
+    });
+  }
+
   close() {
     return this.runSerially(async () => {
       const client = this.client;

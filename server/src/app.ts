@@ -21,6 +21,7 @@ import type { LlmClientFactory } from './llm/client.ts';
 import { registerPromptRoutes } from './llm/prompt-routes.ts';
 import { registerAskRoutes } from './llm/ask-routes.ts';
 import { registerCoupleRoutes } from './couple/couple-routes.ts';
+import { SyncScheduler, syncStatus } from './sync/sync-service.ts';
 
 export interface AppOptions {
   serveWeb?: boolean;
@@ -64,6 +65,8 @@ export async function buildApp({
     webRoot: serveWeb ? webRoot : undefined,
   });
   const actual = new ActualService(makeActualClient);
+  const scheduler = new SyncScheduler(db, actual, now);
+  scheduler.start();
   app.get('/healthz', async () => ({ status: 'ok' }));
   app.get('/readyz', async (_request, reply) => {
     let dbReady: boolean;
@@ -73,11 +76,18 @@ export async function buildApp({
     } catch {
       dbReady = false;
     }
-    return reply.code(dbReady ? 200 : 503).send({
-      db: dbReady,
-      lastSyncAgeHours: null,
-      consentDaysLeft: null,
-    });
+    let status = {
+      lastSyncAgeHours: null as number | null,
+      consentDaysLeft: null as number | null,
+    };
+    if (dbReady) {
+      try {
+        status = syncStatus(db, now());
+      } catch {
+        dbReady = false;
+      }
+    }
+    return reply.code(dbReady ? 200 : 503).send({ db: dbReady, ...status });
   });
   registerMetaRoutes(app, actual);
   registerQueryRoutes(app, actual, now);
@@ -88,6 +98,7 @@ export async function buildApp({
   registerAskRoutes(app, actual, createLlm, now);
   app.addHook('onClose', async () => {
     try {
+      await scheduler.stop();
       await actual.close();
     } finally {
       db.close();

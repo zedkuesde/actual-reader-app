@@ -16,8 +16,8 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J8 | Prompt vers carte (LLM) | Fusionne dans dev | #11 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J9 | Questions libres | Fusionne dans dev | #12 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J10 | Cartes interactives | Fusionne dans dev | #13 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J11 | Fonctions couple | PR ouverte | #14 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J12 | Synchro bancaire auto | A faire | - | - | |
+| J11 | Fonctions couple | Fusionne dans dev | #14 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
+| J12 | Synchro bancaire auto | En cours | - | 2026-12-06 | Tests et documentation locaux; validation humaine à faire. |
 | J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
 
 ## J1 - Squelette, CI et Docker
@@ -123,24 +123,34 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Authentification, CSRF, commandes locales et construction Docker.
 - [x] [AUTO] CI GitHub verte sur la PR.
 
+## J12 - Synchronisation bancaire automatique
+
+- [x] [AUTO] Planificateur quotidien, client simulé et exécution sérialisée avec les lectures Actual; arrêt attend la synchronisation active.
+- [x] [AUTO] Journal `sync_log` sans données financières et date de consentement ISO enregistrable par commande admin.
+- [x] [AUTO] Fraîcheur à 36 h, avertissement de consentement à 14 jours et contrat `/readyz` testé avec horloge injectée.
+- [x] [AUTO] Pastille et avertissements français dans le tableau de bord.
+- [x] [AUTO] Tests ciblés, lint, typecheck, suite, build et construction Docker.
+- [ ] [AUTO] CI GitHub verte sur la PR.
+
 ## Validations humaines
 
-| Jalon | Verification                                                          | Fait |
-| ----- | --------------------------------------------------------------------- | ---- |
-| J1    | Aucune                                                                | -    |
-| J2    | Sur le vrai budget, comparer les nombres de comptes et de catégories. | Non  |
-| J3    | Comparer le total d'un tag avec la Summary card d'Actual.             | Non  |
-| J4    | Donner un avis sur l'affichage du dashboard.                          | Non  |
-| J5    | Se connecter depuis un navigateur sur le VPS.                         | Non  |
-| J6    | Effectuer le premier déploiement sur le VPS.                          | Non  |
-| J6    | Tester une restauration complète dans un dossier de test.             | Non  |
-| J6    | Effectuer une mise à jour d'essai puis forcer un rollback.            | Non  |
-| J6    | Activer le timer et vérifier la première sauvegarde.                  | Non  |
-| J7    | Donner un avis sur l'ergonomie de la saisie guidée.                   | Non  |
-| J8    | Essayer dix prompts avec le vrai modèle et noter les résultats.       | Non  |
-| J9    | Vérifier cinq questions libres sur les données réelles.               | Non  |
-| J10   | Vérifier l'ergonomie du panneau de transactions sur mobile et bureau. | Non  |
-| J11   | Valider la règle de répartition avec Mathilde.                        | Non  |
+| Jalon | Verification                                                              | Fait |
+| ----- | ------------------------------------------------------------------------- | ---- |
+| J1    | Aucune                                                                    | -    |
+| J2    | Sur le vrai budget, comparer les nombres de comptes et de catégories.     | Non  |
+| J3    | Comparer le total d'un tag avec la Summary card d'Actual.                 | Non  |
+| J4    | Donner un avis sur l'affichage du dashboard.                              | Non  |
+| J5    | Se connecter depuis un navigateur sur le VPS.                             | Non  |
+| J6    | Effectuer le premier déploiement sur le VPS.                              | Non  |
+| J6    | Tester une restauration complète dans un dossier de test.                 | Non  |
+| J6    | Effectuer une mise à jour d'essai puis forcer un rollback.                | Non  |
+| J6    | Activer le timer et vérifier la première sauvegarde.                      | Non  |
+| J7    | Donner un avis sur l'ergonomie de la saisie guidée.                       | Non  |
+| J8    | Essayer dix prompts avec le vrai modèle et noter les résultats.           | Non  |
+| J9    | Vérifier cinq questions libres sur les données réelles.                   | Non  |
+| J10   | Vérifier l'ergonomie du panneau de transactions sur mobile et bureau.     | Non  |
+| J11   | Valider la règle de répartition avec Mathilde.                            | Non  |
+| J12   | Valider une synchronisation bancaire réelle et le consentement renouvelé. | Non  |
 
 ## Decisions
 
@@ -175,12 +185,13 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - J11 enregistre les charges mensuelles avec les salaires et la règle. Le prorata exige au moins un salaire positif. La part saisie est celle de A et les centimes résiduels lui reviennent.
 - J11 reporte uniquement les dépenses antérieures au premier jour du mois, dans l'ordre des mois confirmés. Un montant final négatif indique un crédit. L'API bloque la confirmation des mois futurs et renvoie le même résultat si le mois est déjà confirmé.
 - J11 associe une seule dépense à chaque débit Actual, enfant de fractionnement compris. Une créance envers un tiers est suivie jusqu'à réception et reste hors des reports du couple.
+- J12 garde `runBankSync` simulé jusqu'à la validation humaine; le client SDK réel reste en lecture seule.
 
 ## Points ouverts
 
 - J1 : `npm test` avant le jalon échouait faute de script initial ; la suite est créée et la CI est verte.
 - J4 : Vite signale un bundle initial de 782 Ko (227 Ko gzip). Le build aboutit.
 - J5 : les mises à jour Dependabot commenceront après l'arrivée de sa configuration sur la branche par défaut, lors de la fusion humaine vers `main`.
-- J6 : le contrôle de fraîcheur mentionné dans OPERATIONS est prévu au J12. `/readyz` suit le format de CONTRATS et ne vérifie que SQLite à ce stade.
+- J12 : le planificateur et les contrôles sont en place; le déclenchement bancaire réel reste une validation humaine pour préserver le SDK en lecture seule.
 - J8 : la qualité du vrai modèle reste à mesurer sur les dix prompts de la validation humaine.
 - J9 : la pertinence des questions libres sur données réelles reste à valider avec cinq exemples.

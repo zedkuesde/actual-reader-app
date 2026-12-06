@@ -65,6 +65,11 @@ const emptyPrompt: PromptDoc = { text: '', mentions: [] };
 const requestError = z.object({ error: z.object({ message: z.string() }) });
 const csrfSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const loginResponse = z.strictObject({ csrfToken: csrfSchema });
+const readinessSchema = z.strictObject({
+  db: z.boolean(),
+  lastSyncAgeHours: z.number().nullable(),
+  consentDaysLeft: z.number().nullable(),
+});
 const sessionLostEvent = 'actual-reader:session-lost';
 let csrfToken: string | undefined;
 
@@ -823,6 +828,7 @@ function App() {
   const [transactions, setTransactions] = useState<TransactionSelection>();
   const [editor, setEditor] = useState<{ card: Card | null }>();
   const [demo, setDemo] = useState(false);
+  const [readiness, setReadiness] = useState<z.infer<typeof readinessSchema>>();
   const [error, setError] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -858,6 +864,18 @@ function App() {
       .catch((failure: unknown) => {
         if (!controller.signal.aborted) setError(messageOf(failure));
       });
+    return () => controller.abort();
+  }, [attempt, needsLogin]);
+
+  useEffect(() => {
+    if (needsLogin) return;
+    const controller = new AbortController();
+    void request('/readyz', 'GET', undefined, controller.signal)
+      .then((response) => parseResponse(response, readinessSchema))
+      .then((data) => {
+        if (!controller.signal.aborted) setReadiness(data);
+      })
+      .catch(() => undefined);
     return () => controller.abort();
   }, [attempt, needsLogin]);
 
@@ -947,6 +965,18 @@ function App() {
             >
               Couple
             </button>
+            {readiness && (
+              <span
+                className={`sync-status ${readiness.lastSyncAgeHours === null || readiness.lastSyncAgeHours > 36 ? 'stale' : 'fresh'}`}
+                role="status"
+              >
+                {readiness.lastSyncAgeHours === null
+                  ? 'Synchronisation non confirmée'
+                  : readiness.lastSyncAgeHours > 36
+                    ? 'Synchronisation à actualiser'
+                    : 'Données synchronisées'}
+              </span>
+            )}
             {cards && (
               <button
                 disabled={busy}
@@ -965,6 +995,15 @@ function App() {
       </header>
       <main className="shell">
         {demo && <p className="banner">Mode démo · Données fictives</p>}
+        {readiness?.consentDaysLeft !== null &&
+          readiness?.consentDaysLeft !== undefined &&
+          readiness.consentDaysLeft <= 14 && (
+            <p className="error" role="alert">
+              {readiness.consentDaysLeft <= 0
+                ? 'Le consentement bancaire a expiré. Renouvelez-le.'
+                : `Le consentement bancaire expire dans ${readiness.consentDaysLeft} jours.`}
+            </p>
+          )}
         {couple ? (
           <Couple
             transaction={couple.transaction}
