@@ -11,7 +11,7 @@ import {
 } from '../../fixtures/test-session.ts';
 import { FakeActualClient } from '../../server/src/actual/fake-actual-client.ts';
 
-test('créer, modifier puis supprimer une carte depuis le tableau de bord', async ({
+test('gérer les cartes et épingler une question depuis le tableau de bord', async ({
   page,
 }) => {
   const directory = await mkdtemp(join(tmpdir(), 'actual-reader-playwright-'));
@@ -102,6 +102,22 @@ test('créer, modifier puis supprimer une carte depuis le tableau de bord', asyn
     await updated.getByRole('button', { name: 'Supprimer' }).click();
     await expect(page.getByText('Aucune carte pour le moment.')).toBeVisible();
     await expect(updated).toHaveCount(0);
+    await page.getByRole('button', { name: 'Prompt', exact: true }).click();
+    const question = 'Somme du 2024-12-31 au 2025-02-01';
+    await page
+      .getByRole('textbox', { name: 'Question sur le budget' })
+      .fill(question);
+    await page.getByRole('button', { name: 'Poser la question' }).click();
+    const answer = page.getByRole('region', { name: 'Réponse' });
+    await expect(answer).toContainText('23,34');
+    await answer.getByText('JSON de la spec exécutée').click();
+    const executedSpec = await answer.locator('pre').textContent();
+    expect(executedSpec).toContain('2024-12-31');
+    await answer.getByRole('button', { name: 'Épingler' }).click();
+    const pinned = page.getByRole('article', { name: question, exact: true });
+    await expect(pinned.getByRole('status')).toContainText('23,34');
+    await pinned.getByText('JSON de la spécification').click();
+    expect(await pinned.locator('pre').textContent()).toBe(executedSpec);
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(
       page.getByRole('heading', { name: 'Connexion' }),
