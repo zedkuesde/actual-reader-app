@@ -26,5 +26,9 @@ export class FakeActualClient implements ActualClient {
 
   async sync() {}
 
+  async runBankSync() {
+    return { added: 0 };
+  }
+
   async close() {}
 }
