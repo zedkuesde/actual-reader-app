@@ -14,8 +14,8 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J6 | Exploitation et deploiement | Fusionne dans dev | #9 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J7 | Editeur de prompt guide | Fusionne dans dev | #10 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J8 | Prompt vers carte (LLM) | Fusionne dans dev | #11 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J9 | Questions libres | PR ouverte | #12 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J10 | Cartes interactives | A faire | - | - | |
+| J9 | Questions libres | Fusionne dans dev | #12 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
+| J10 | Cartes interactives | PR ouverte | #13 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J11 | Fonctions couple | A faire | - | - | |
 | J12 | Synchro bancaire auto | A faire | - | - | |
 | J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
@@ -106,6 +106,14 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Commandes locales et construction Docker réussies.
 - [x] [AUTO] CI GitHub verte sur la PR.
 
+## J10 - Cartes interactives
+
+- [x] [AUTO] Endpoint paginé, tri stable et clés de segment exactes.
+- [x] [AUTO] Propriété du total de la liste égal à la valeur de la carte ou du segment.
+- [x] [AUTO] Panneau latéral accessible, tri, pagination et ouverture depuis la carte ou un segment.
+- [x] [AUTO] Commandes locales et construction Docker réussies.
+- [x] [AUTO] CI GitHub verte sur la PR.
+
 ## Validations humaines
 
 | Jalon | Verification                                                          | Fait |
@@ -122,6 +130,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J7    | Donner un avis sur l'ergonomie de la saisie guidée.                   | Non  |
 | J8    | Essayer dix prompts avec le vrai modèle et noter les résultats.       | Non  |
 | J9    | Vérifier cinq questions libres sur les données réelles.               | Non  |
+| J10   | Vérifier l'ergonomie du panneau de transactions sur mobile et bureau. | Non  |
 
 ## Decisions
 
@@ -151,6 +160,8 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - J8 : une sortie `UNSUPPORTED` renvoie `VALIDATION` sans reprise. Une réponse hors schéma ou hors mentions a droit à une reprise avec l'erreur de validation.
 - J9 : une seule action JSON parmi quatre outils fixes par question. Le modèle reçoit le texte masqué et jusqu'à 32 alias des filtres cités. Le serveur lit les métadonnées et exécute l'action sans lui retransmettre les résultats.
 - J9 : quatre traitements simultanés et 45 secondes de délai HTTP. Le total porte sur toutes les transactions retenues, avec 200 lignes de détail au maximum.
+- J10 : `segment` et `sort` sont des paramètres d'URL optionnels. Le corps et la réponse de `POST /api/transactions` gardent leur format contractuel. Une clé de segment vide sélectionne le groupe sans valeur.
+- J10 : la liste utilise la mesure de la carte avant pagination. L'interface affiche 50 lignes et demande une ligne supplémentaire pour déterminer si une autre page existe.
 
 ## Points ouverts
 

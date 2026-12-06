@@ -20,6 +20,8 @@ Un tag est un # precede du debut de la note ou d'un espace, suivi de [a-z0-9][a-
 - GET /api/meta/tags : [{ tag, count }].
 - POST /api/query { spec: QuerySpec } : QueryResult.
 - POST /api/transactions { spec: QuerySpec, limit?: number, offset?: number } : { total: number, items: TransactionView[] } (limit max 200).
+  - Les paramètres d'URL optionnels sont `segment` (clé exacte du groupe, vide pour le groupe sans valeur, absent pour la carte entière) et `sort` (`date_desc` par défaut, `date_asc`, `amount_desc`, `amount_asc`). Les égalités de tri sont départagées par l'identifiant croissant. Le corps reste identique.
+  - Par défaut, `limit` vaut 50 et `offset` vaut 0. Le `total` applique la mesure de la carte à toutes les transactions retenues avant pagination, exprimée en centimes pour une somme ou une moyenne et en nombre de transactions pour un décompte.
 - GET /api/cards, POST /api/cards { title, prompt, spec }, PUT /api/cards/:id, DELETE /api/cards/:id, POST /api/cards/reorder { ids: string[] }.
 - POST /api/prompt/compile { promptDoc } : { spec: QuerySpec, description: string }.
 - POST /api/ask { question } : { answer, specUsed: QuerySpec|null, rows?: TransactionView[] }.

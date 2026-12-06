@@ -1,4 +1,8 @@
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type {
+  FastifyInstance,
+  FastifyReply,
+  RouteShorthandOptions,
+} from 'fastify';
 import { z } from 'zod';
 import { resolvePeriod } from '../../../shared/src/period.ts';
 import {
@@ -10,6 +14,10 @@ import {
   querySpecSchema,
 } from '../../../shared/src/query-spec.ts';
 import type { QuerySpec } from '../../../shared/src/query-spec.ts';
+import {
+  transactionRequestSchema,
+  transactionSearchSchema,
+} from '../../../shared/src/transactions.ts';
 import type { ActualService } from '../actual/actual-service.ts';
 import type {
   Account,
@@ -17,6 +25,7 @@ import type {
   Payee,
   TagCount,
 } from '../../../shared/src/actual.ts';
+import { transactionPage } from './transaction-page.ts';
 
 const requestSchema = z.strictObject({ spec: querySpecSchema });
 const queryErrors = {
@@ -52,30 +61,32 @@ export interface QueryCatalog {
 async function loadQueryCatalog(
   actual: ActualService,
   spec: QuerySpec,
+  allLabels = false,
 ): Promise<QueryCatalog> {
   const { filters, groupBy } = spec;
   const [accounts, categories, payees, tags] = await Promise.all([
-    filters.accounts.length || groupBy === 'account'
+    allLabels || filters.accounts.length || groupBy === 'account'
       ? actual.listAccounts()
       : [],
-    filters.categories.length || groupBy === 'category'
+    allLabels || filters.categories.length || groupBy === 'category'
       ? actual.listCategories()
       : [],
-    filters.payees.length || groupBy === 'payee' ? actual.listPayees() : [],
+    allLabels || filters.payees.length || groupBy === 'payee'
+      ? actual.listPayees()
+      : [],
     filters.tags.length ? actual.listTags() : [],
   ]);
   return { accounts, categories, payees, tags };
 }
 
-export async function executeQueryDetailed(
+async function selectTransactions(
   actual: ActualService,
   spec: QuerySpec,
   now: Date,
-  catalog?: QueryCatalog,
+  catalog: QueryCatalog,
 ) {
   const { filters } = spec;
-  const { accounts, categories, payees, tags } =
-    catalog ?? (await loadQueryCatalog(actual, spec));
+  const { accounts, categories, payees, tags } = catalog;
   const labels = {
     account: labelsById(accounts),
     category: labelsById(categories),
@@ -96,6 +107,21 @@ export async function executeQueryDetailed(
     await actual.listTransactions(range),
     range,
     filters,
+  );
+  return { transactions, labels };
+}
+
+export async function executeQueryDetailed(
+  actual: ActualService,
+  spec: QuerySpec,
+  now: Date,
+  catalog?: QueryCatalog,
+) {
+  const { transactions, labels } = await selectTransactions(
+    actual,
+    spec,
+    now,
+    catalog ?? (await loadQueryCatalog(actual, spec)),
   );
   return {
     result: queryResultSchema.parse(aggregateQuery(transactions, spec, labels)),
@@ -121,22 +147,39 @@ export function registerQueryRoutes(
   actual: ActualService,
   now: () => Date,
 ) {
-  app.post(
-    '/api/query',
-    {
-      errorHandler: (error, _request, reply) => {
-        if (error instanceof QueryInputError)
-          return sendError(reply, error.code);
-        const status = error.statusCode ?? 500;
-        if (status >= 400 && status < 500)
-          return sendError(reply, 'VALIDATION');
-        return sendError(reply, 'ACTUAL_UNAVAILABLE');
-      },
+  const routeOptions: RouteShorthandOptions = {
+    errorHandler: (error, _request, reply) => {
+      if (error instanceof QueryInputError) return sendError(reply, error.code);
+      const status = error.statusCode ?? 500;
+      if (status >= 400 && status < 500) return sendError(reply, 'VALIDATION');
+      return sendError(reply, 'ACTUAL_UNAVAILABLE');
     },
-    async (request, reply) => {
-      const parsed = requestSchema.safeParse(request.body);
-      if (!parsed.success) return sendError(reply, 'VALIDATION');
-      return executeQuery(actual, parsed.data.spec, now());
-    },
-  );
+  };
+  app.post('/api/query', routeOptions, async (request, reply) => {
+    const parsed = requestSchema.safeParse(request.body);
+    if (!parsed.success) return sendError(reply, 'VALIDATION');
+    return executeQuery(actual, parsed.data.spec, now());
+  });
+  app.post('/api/transactions', routeOptions, async (request, reply) => {
+    const body = transactionRequestSchema.safeParse(request.body);
+    const search = transactionSearchSchema.safeParse(request.query);
+    if (!body.success || !search.success) return sendError(reply, 'VALIDATION');
+    const { spec, limit, offset } = body.data;
+    const { sort, segment } = search.data;
+    if (spec.groupBy === null && segment !== undefined)
+      return sendError(reply, 'VALIDATION');
+    const catalog = await loadQueryCatalog(actual, spec, true);
+    const { transactions, labels } = await selectTransactions(
+      actual,
+      spec,
+      now(),
+      catalog,
+    );
+    return transactionPage(transactions, spec, labels, {
+      limit,
+      offset,
+      sort,
+      segment,
+    });
+  });
 }
