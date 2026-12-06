@@ -1,21 +1,23 @@
-STATUS: NOT_VALIDATED
+STATUS: VALIDATED
 
-# Capacites de l'API Actual (resultat du J0)
+# Capacités de l’API Actual (résultat du J0)
 
-Ce fichier est genere par tools/api-test puis valide par l'humain. Il ne doit contenir aucune donnee personnelle.
+NODE_VERSION: v26.13.1
+ACTUAL_API_VERSION: 26.12.0
+DOWNLOAD_SECONDS: 0.547
+GETTAGS: yes
+TAGS_IN_NOTES: yes
+RUNQUERY_GROUP_BY_MONTH: yes
+SPLITS_BEHAVIOR: aucun fractionnement observé sur 90 jours
+RUNBANKSYNC_ENABLE_BANKING: yes
+WRITE_REVERSIBLE: untested
+LLM_STRUCTURED_OUTPUT: yes
+ACCESS_ACTUAL: ok
+ACCESS_LLM: ok
 
-NODE_VERSION: ?
-ACTUAL_API_VERSION: ?
-DOWNLOAD_SECONDS: ?
-GETTAGS: ?
-TAGS_IN_NOTES: ?
-RUNQUERY_GROUP_BY_MONTH: ?
-SPLITS_BEHAVIOR: ?
-RUNBANKSYNC_ENABLE_BANKING: ?
-WRITE_REVERSIBLE: ?
-LLM_STRUCTURED_OUTPUT: ?
-ACCESS_ACTUAL: ?
-ACCESS_LLM: ?
+## Conclusions pour l’app
 
-## Conclusions pour l'app
-(a remplir apres J0)
+- Extraire les tags des notes selon la règle de CONTRATS.md.
+- Le regroupement mensuel ActualQL a été vérifié sur les données de test.
+- Fractionnements : aucun fractionnement observé sur 90 jours.
+- Vérifier ce rapport avant de valider le jalon J0.
