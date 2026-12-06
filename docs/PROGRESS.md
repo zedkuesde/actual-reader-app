@@ -13,8 +13,8 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J5 | Securite applicative | Fusionne dans dev | #8 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J6 | Exploitation et deploiement | Fusionne dans dev | #9 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J7 | Editeur de prompt guide | Fusionne dans dev | #10 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J8 | Prompt vers carte (LLM) | PR ouverte | #11 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J9 | Questions libres | A faire | - | - | |
+| J8 | Prompt vers carte (LLM) | Fusionne dans dev | #11 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
+| J9 | Questions libres | En cours | - | 2026-12-06 | Contrôles locaux réussis. CI GitHub en attente. |
 | J10 | Cartes interactives | A faire | - | - | |
 | J11 | Fonctions couple | A faire | - | - | |
 | J12 | Synchro bancaire auto | A faire | - | - | |
@@ -97,6 +97,15 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Commandes locales et construction Docker réussies.
 - [x] [AUTO] CI GitHub verte sur la PR.
 
+## J9 - Questions libres
+
+- [x] [AUTO] Quatre outils de lecture validés, exécution bornée et réponse au format contractuel.
+- [x] [AUTO] Montants calculés et affichés par le code, distinction du vide et du zéro, limite de 200 lignes de détail.
+- [x] [AUTO] Protection contre les instructions présentes dans les notes et refus des outils inconnus.
+- [x] [AUTO] Écran questions, spec exécutée affichée et carte épinglable.
+- [x] [AUTO] Commandes locales et construction Docker réussies.
+- [ ] [AUTO] CI GitHub verte sur la PR.
+
 ## Validations humaines
 
 | Jalon | Verification                                                          | Fait |
@@ -112,6 +121,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J6    | Activer le timer et vérifier la première sauvegarde.                  | Non  |
 | J7    | Donner un avis sur l'ergonomie de la saisie guidée.                   | Non  |
 | J8    | Essayer dix prompts avec le vrai modèle et noter les résultats.       | Non  |
+| J9    | Vérifier cinq questions libres sur les données réelles.               | Non  |
 
 ## Decisions
 
@@ -139,6 +149,8 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - J8 : utiliser `response_format: json_object`, le format vérifié au J0, et valider QuerySpec avec Zod dans l'application.
 - J8 : n'envoyer que le texte masqué et les mentions autorisées. Les identifiants sont remplacés par des alias, et le modèle ne reçoit ni catalogue, ni note, ni outil.
 - J8 : une sortie `UNSUPPORTED` renvoie `VALIDATION` sans reprise. Une réponse hors schéma ou hors mentions a droit à une reprise avec l'erreur de validation.
+- J9 : une seule action JSON parmi quatre outils fixes par question. Le modèle reçoit le texte masqué et jusqu'à 32 alias des filtres cités. Le serveur lit les métadonnées et exécute l'action sans lui retransmettre les résultats.
+- J9 : quatre traitements simultanés et 45 secondes de délai HTTP. Le total porte sur toutes les transactions retenues, avec 200 lignes de détail au maximum.
 
 ## Points ouverts
 
@@ -147,3 +159,4 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - J5 : les mises à jour Dependabot commenceront après l'arrivée de sa configuration sur la branche par défaut, lors de la fusion humaine vers `main`.
 - J6 : le contrôle de fraîcheur mentionné dans OPERATIONS est prévu au J12. `/readyz` suit le format de CONTRATS et ne vérifie que SQLite à ce stade.
 - J8 : la qualité du vrai modèle reste à mesurer sur les dix prompts de la validation humaine.
+- J9 : la pertinence des questions libres sur données réelles reste à valider avec cinq exemples.

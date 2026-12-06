@@ -16,6 +16,7 @@ import {
   YAxis,
 } from 'recharts';
 import { z } from 'zod';
+import { askResponseSchema } from '../../shared/src/ask.ts';
 import {
   accountSchema,
   categorySchema,
@@ -39,6 +40,7 @@ import {
 } from '../../shared/src/query-spec.ts';
 import type { QueryResult, QuerySpec } from '../../shared/src/query-spec.ts';
 import type { MentionCatalog } from './prompt-editor.tsx';
+import { AskPanel } from './ask-panel.tsx';
 
 const GuidedPromptEditor = lazy(async () => ({
   default: (await import('./prompt-editor.tsx')).PromptEditor,
@@ -131,6 +133,13 @@ async function parseResponse<T>(response: Response, schema: z.ZodType<T>) {
   const parsed = schema.safeParse(await response.json().catch(() => undefined));
   if (!parsed.success) throw new Error(genericError);
   return parsed.data;
+}
+
+async function askQuestion(question: string, signal: AbortSignal) {
+  return parseResponse(
+    await request('/api/ask', 'POST', { question }, signal),
+    askResponseSchema,
+  );
 }
 
 async function loadMentionCatalog(
@@ -348,10 +357,11 @@ function draftSpec(json: string): QuerySpec | undefined {
 interface EditorProps {
   card: Card | null;
   onSave: (input: CardInput) => Promise<void>;
+  onPin: (input: CardInput) => Promise<void>;
   onClose: () => void;
 }
 
-function CardEditor({ card, onSave, onClose }: EditorProps) {
+function CardEditor({ card, onSave, onPin, onClose }: EditorProps) {
   const [title, setTitle] = useState(card?.title ?? '');
   const initialPrompt = card?.prompt ?? emptyPrompt;
   const [prompt, setPrompt] = useState(initialPrompt);
@@ -582,6 +592,7 @@ function CardEditor({ card, onSave, onClose }: EditorProps) {
           <QueryValue spec={preview.spec} />
         </div>
       )}
+      <AskPanel onAsk={askQuestion} onPin={onPin} />
     </section>
   );
 }
@@ -697,8 +708,7 @@ function App() {
     return () => controller.abort();
   }, [attempt, needsLogin]);
 
-  async function save(input: CardInput) {
-    const previous = editor?.card;
+  async function save(input: CardInput, previous = editor?.card) {
     const path = previous
       ? `/api/cards/${encodeURIComponent(previous.id)}`
       : '/api/cards';
@@ -792,6 +802,7 @@ function App() {
             key={editor.card?.id ?? 'new'}
             card={editor.card}
             onSave={save}
+            onPin={(input) => save(input, null)}
             onClose={() => setEditor(undefined)}
           />
         ) : (

@@ -11,6 +11,12 @@ import {
 } from '../../../shared/src/query-spec.ts';
 import type { QuerySpec } from '../../../shared/src/query-spec.ts';
 import type { ActualService } from '../actual/actual-service.ts';
+import type {
+  Account,
+  Category,
+  Payee,
+  TagCount,
+} from '../../../shared/src/actual.ts';
 
 const requestSchema = z.strictObject({ spec: querySpecSchema });
 const queryErrors = {
@@ -36,11 +42,17 @@ function labelsById(items: { id: string; name: string }[]) {
   return new Map(items.map(({ id, name }) => [id, name]));
 }
 
-export async function executeQuery(
+export interface QueryCatalog {
+  accounts: Account[];
+  categories: Category[];
+  payees: Payee[];
+  tags: TagCount[];
+}
+
+async function loadQueryCatalog(
   actual: ActualService,
   spec: QuerySpec,
-  now: Date,
-) {
+): Promise<QueryCatalog> {
   const { filters, groupBy } = spec;
   const [accounts, categories, payees, tags] = await Promise.all([
     filters.accounts.length || groupBy === 'account'
@@ -52,6 +64,18 @@ export async function executeQuery(
     filters.payees.length || groupBy === 'payee' ? actual.listPayees() : [],
     filters.tags.length ? actual.listTags() : [],
   ]);
+  return { accounts, categories, payees, tags };
+}
+
+export async function executeQueryDetailed(
+  actual: ActualService,
+  spec: QuerySpec,
+  now: Date,
+  catalog?: QueryCatalog,
+) {
+  const { filters } = spec;
+  const { accounts, categories, payees, tags } =
+    catalog ?? (await loadQueryCatalog(actual, spec));
   const labels = {
     account: labelsById(accounts),
     category: labelsById(categories),
@@ -73,7 +97,18 @@ export async function executeQuery(
     range,
     filters,
   );
-  return queryResultSchema.parse(aggregateQuery(transactions, spec, labels));
+  return {
+    result: queryResultSchema.parse(aggregateQuery(transactions, spec, labels)),
+    transactionCount: transactions.length,
+  };
+}
+
+export async function executeQuery(
+  actual: ActualService,
+  spec: QuerySpec,
+  now: Date,
+) {
+  return (await executeQueryDetailed(actual, spec, now)).result;
 }
 
 function sendError(reply: FastifyReply, code: QueryErrorCode) {

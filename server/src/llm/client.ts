@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { promptDocSchema } from '../../../shared/src/card.ts';
 import { specFromMentions } from '../../../shared/src/prompt.ts';
+import { demoAskPlan } from './ask-plan.ts';
 
 export interface LlmClient {
   completeJson(input: {
@@ -89,6 +90,7 @@ export function makeDefaultLlmClient(demo: boolean): LlmClient {
 }
 
 function demoResponse(input: LlmInput) {
+  if (input.schemaName === 'AskPlan') return demoAskPlan(input.user);
   if (input.schemaName !== 'QuerySpec') return { error: 'UNSUPPORTED' };
   const prompt = promptDocSchema.strip().parse(JSON.parse(input.user));
   return specFromMentions(prompt, 'stat');
