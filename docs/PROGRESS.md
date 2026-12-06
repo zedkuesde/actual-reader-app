@@ -1,26 +1,31 @@
 # Suivi d'avancement
 
-Mettre a jour a la fin de chaque jalon. Statuts : A faire / En cours / PR ouverte / Fusionne / Bloque.
+Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 
 | Jalon | Titre | Statut | PR | Date | Notes |
 |---|---|---|---|---|---|
-| J0 | Test de l'API | A faire | - | - | Manuel, voir docs/API_TEST.md |
-| J1 | Squelette et Docker | A faire | - | - | |
+| J0 | Acces et test de l'API (humain) | A faire | - | - | docs/API_TEST.md |
+| J1 | Squelette, CI, Docker | A faire | - | - | |
 | J2 | Couche Actual (lecture) | A faire | - | - | |
 | J3 | Moteur de requetes | A faire | - | - | |
 | J4 | Cartes et dashboard | A faire | - | - | |
-| J5 | Acces securise et deploiement | A faire | - | - | |
-| J6 | Editeur de prompt guide | A faire | - | - | |
-| J7 | Prompt vers carte (LLM) | A faire | - | - | |
-| J8 | Questions libres | A faire | - | - | |
-| J9 | Cartes interactives | A faire | - | - | |
-| J10 | Fonctions couple | A faire | - | - | |
-| J11 | Synchro bancaire auto | A faire | - | - | |
-| J12 | Ecriture controlee (optionnel) | A faire | - | - | |
+| J5 | Securite applicative | A faire | - | - | |
+| J6 | Exploitation et deploiement | A faire | - | - | |
+| J7 | Editeur de prompt guide | A faire | - | - | |
+| J8 | Prompt vers carte (LLM) | A faire | - | - | |
+| J9 | Questions libres | A faire | - | - | |
+| J10 | Cartes interactives | A faire | - | - | |
+| J11 | Fonctions couple | A faire | - | - | |
+| J12 | Synchro bancaire auto | A faire | - | - | |
+| J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
+
+## Validations humaines
+| Jalon | Verification | Fait |
+|---|---|---|
+| (rempli par l'agent a chaque jalon) | | |
 
 ## Decisions
-(aucune pour l'instant)
+(aucune)
 
 ## Points ouverts
-- Les tags sont-ils lisibles via l'API (getTags) ou seulement dans les notes ? A trancher avec J0.
-- runBankSync fonctionne-t-il avec Enable Banking ? A trancher avec J0.
+- Voir docs/api-capabilities.md une fois J0 termine.

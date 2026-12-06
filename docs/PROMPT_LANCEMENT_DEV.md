@@ -1,19 +1,19 @@
-# Prompt de lancement du developpement (a coller dans Codex)
+# Prompt de lancement du developpement (Codex)
+
+Prerequis : J0 termine et docs/api-capabilities.md avec STATUS: VALIDATED, fusionne dans main.
 
 ```text
 Tu travailles sur le depot zedkuesde/actual-reader-app (depot public).
 
-Avant toute chose, lis integralement : AGENTS.md, docs/CAHIER_DES_CHARGES.md, docs/PROGRESS.md, docs/API_TEST.md et le rapport du test d'API s'il est present (docs/api-test-report.md).
+Lis integralement, dans cet ordre : AGENTS.md, docs/CAHIER_DES_CHARGES.md, docs/SECURITY.md, docs/TESTING.md, docs/OPERATIONS.md, docs/PROGRESS.md, docs/api-capabilities.md.
 
-Mission : realiser les jalons J1 a J11 du cahier des charges, dans l'ordre, un apres l'autre. Ne fais pas J12 sauf si je le demande. Ne modifie pas le jalon J0.
+Verifie la porte d'entree : si docs/api-capabilities.md n'a pas la ligne STATUS: VALIDATED, ecris-le dans docs/PROGRESS.md et arrete-toi.
 
-Pour chaque jalon, applique strictement le workflow de AGENTS.md : branche dediee, plan dans PROGRESS.md, developpement par petits commits, tests (lint, typecheck, tests, build Docker), verification des criteres d'acceptation, mise a jour de docs/PROGRESS.md, puis ouverture d'une PR. N'attends pas la fusion pour continuer : empile les branches comme indique dans AGENTS.md.
+Mission : realiser les jalons J1 a J12 dans l'ordre, sans intervention humaine. Ne fais pas J13. Ne touche pas a J0.
 
-Regles importantes :
-- Actual reste en lecture seule.
-- Aucun secret ni donnee reelle dans le depot. Utilise des fixtures inventees et un mode demo.
-- Si le rapport de test d'API contredit une hypothese du cahier des charges (tags, requetes, runBankSync), adapte l'implementation, documente la decision dans PROGRESS.md et signale-la dans la PR.
-- Si tu es bloque ou si une decision structurante manque, note-la dans PROGRESS.md, choisis l'option la plus simple et la plus sure, et continue sauf impossibilite.
+Applique strictement AGENTS.md : branche dev, une branche et une PR par jalon vers dev, tests selon docs/TESTING.md, criteres [AUTO] coches un par un, [HUMAIN] listes dans PROGRESS.md, fusion de ta PR dans dev seulement si la CI est verte. Aucun service reel n'est accessible : utilise fakes et fixtures. Apres 3 tentatives echouees sur un meme probleme, arrete-toi et documente le blocage.
 
-A la fin : donne un resume des PR ouvertes, des decisions prises, des points ouverts et des commandes pour deployer sur mon VPS avec Docker Compose.
+Si docs/api-capabilities.md contredit une hypothese du cahier des charges, suis api-capabilities.md, documente la decision dans PROGRESS.md et dans la PR.
+
+A la fin : resume des jalons termines, decisions, blocages, liste des verifications [HUMAIN] restantes, et commandes pour deployer sur le VPS (docs/OPERATIONS.md).
 ```
