@@ -10,7 +10,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J2 | Couche Actual (lecture) | Fusionne dans dev | #5 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J3 | Moteur de requetes | Fusionne dans dev | #6 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J4 | Cartes et dashboard | Fusionne dans dev | #7 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J5 | Securite applicative | En cours | - | 2026-12-06 | Contrôles locaux réussis, CI GitHub à exécuter. |
+| J5 | Securite applicative | PR ouverte | #8 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J6 | Exploitation et deploiement | A faire | - | - | |
 | J7 | Editeur de prompt guide | A faire | - | - | |
 | J8 | Prompt vers carte (LLM) | A faire | - | - | |
@@ -68,7 +68,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Écran de connexion et parcours Playwright authentifié.
 - [x] [AUTO] Configuration Dependabot et audit npm high bloquant dans la CI.
 - [x] [AUTO] Commandes locales et construction Docker réussies.
-- [ ] [AUTO] CI GitHub verte sur la PR.
+- [x] [AUTO] CI GitHub verte sur la PR.
 
 ## Validations humaines
 
