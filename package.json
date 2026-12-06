@@ -17,6 +17,7 @@
   "scripts": {
     "dev": "concurrently --kill-others --names server,web \"npm run dev -w server\" \"npm run dev -w web\"",
     "start": "node dist/server/src/app.js --serve-web",
+    "user:create": "node dist/server/src/auth/user-create.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

@@ -1,12 +1,15 @@
 import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
+import type { RouteOptions } from 'fastify';
+import type Database from 'better-sqlite3';
 import {
   ActualService,
   makeDefaultActualClient,
 } from './actual/actual-service.ts';
 import type { ActualClientFactory } from './actual/actual-service.ts';
 import { registerMetaRoutes } from './actual/meta-routes.ts';
+import { installAuth, resolveSessionSecret } from './auth/auth.ts';
 import {
   defaultDatabaseFile,
   openAppDatabase,
@@ -14,13 +17,17 @@ import {
 } from './cards/card-routes.ts';
 import { registerQueryRoutes } from './query/query-routes.ts';
 
-interface AppOptions {
+export interface AppOptions {
   serveWeb?: boolean;
   makeActualClient?: ActualClientFactory;
   now?: () => Date;
   databaseFile?: string;
   webRoot?: string;
   demo?: boolean;
+  database?: Database.Database;
+  sessionSecret?: string;
+  loginProtocol?: 'http:' | 'https:';
+  onRoute?: (route: RouteOptions) => void;
 }
 
 export async function buildApp({
@@ -30,9 +37,25 @@ export async function buildApp({
   databaseFile = ':memory:',
   webRoot = fileURLToPath(new URL('../../../web/dist', import.meta.url)),
   demo = (process.env.DEMO ?? 'true') === 'true',
+  database,
+  sessionSecret,
+  loginProtocol = process.env.NODE_ENV === 'production' ? 'https:' : 'http:',
+  onRoute,
 }: AppOptions = {}) {
-  const app = Fastify();
-  const db = openAppDatabase(databaseFile);
+  const app = Fastify({
+    trustProxy:
+      process.env.NODE_ENV === 'production'
+        ? (_address, hop) => hop === 0
+        : false,
+  });
+  if (onRoute) app.addHook('onRoute', onRoute);
+  const secret = resolveSessionSecret(sessionSecret);
+  const db = database ?? openAppDatabase(databaseFile);
+  installAuth(app, db, secret, {
+    now,
+    loginProtocol,
+    webRoot: serveWeb ? webRoot : undefined,
+  });
   const actual = new ActualService(makeActualClient);
   app.get('/healthz', async () => ({ status: 'ok' }));
   registerMetaRoutes(app, actual);

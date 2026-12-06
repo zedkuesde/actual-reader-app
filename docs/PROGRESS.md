@@ -9,8 +9,8 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J1 | Squelette, CI, Docker | Fusionne dans dev | #4 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J2 | Couche Actual (lecture) | Fusionne dans dev | #5 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J3 | Moteur de requetes | Fusionne dans dev | #6 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J4 | Cartes et dashboard | PR ouverte | #7 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J5 | Securite applicative | A faire | - | - | |
+| J4 | Cartes et dashboard | Fusionne dans dev | #7 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
+| J5 | Securite applicative | PR ouverte | #8 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J6 | Exploitation et deploiement | A faire | - | - | |
 | J7 | Editeur de prompt guide | A faire | - | - | |
 | J8 | Prompt vers carte (LLM) | A faire | - | - | |
@@ -59,6 +59,17 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Commandes locales et construction Docker réussies.
 - [x] [AUTO] CI GitHub verte sur la PR.
 
+## J5 - Sécurité applicative
+
+- [x] [AUTO] Création interactive des utilisateurs, mots de passe Argon2id, aucun compte par défaut.
+- [x] [AUTO] Connexion, déconnexion, rotation et expiration des sessions, cookie sécurisé.
+- [x] [AUTO] Jeton CSRF et test d'énumération des routes protégées.
+- [x] [AUTO] Verrouillage des connexions, limitation générale et en-têtes.
+- [x] [AUTO] Écran de connexion et parcours Playwright authentifié.
+- [x] [AUTO] Configuration Dependabot et audit npm high bloquant dans la CI.
+- [x] [AUTO] Commandes locales et construction Docker réussies.
+- [x] [AUTO] CI GitHub verte sur la PR.
+
 ## Validations humaines
 
 | Jalon | Verification                                                          | Fait |
@@ -67,6 +78,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J2    | Sur le vrai budget, comparer les nombres de comptes et de catégories. | Non  |
 | J3    | Comparer le total d'un tag avec la Summary card d'Actual.             | Non  |
 | J4    | Donner un avis sur l'affichage du dashboard.                          | Non  |
+| J5    | Se connecter depuis un navigateur sur le VPS.                         | Non  |
 
 ## Decisions
 
@@ -82,8 +94,13 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - J3 : `tsx` permet au mode dev de démarrer sous Node 26 avec le TypeScript des adaptateurs.
 - J4 : les cartes sont stockées dans `app.sqlite` sous `DATA_DIR` (`/data` par défaut en production). Le parcours Playwright utilise une base et des ressources temporaires.
 - J4 : la réorganisation doit contenir exactement les identifiants des cartes existantes. Les anneaux utilisent la valeur absolue pour les parts et conservent les montants signés dans la légende.
+- J5 : `/healthz`, la connexion et les fichiers statiques de l'écran de connexion restent publics. Ils ne contiennent aucune donnée du budget.
+- J5 : la connexion navigateur vérifie Origin et Host sans en-tête transféré. En production, Caddy termine HTTPS et constitue l'unique proxy devant l'application.
+- J5 : générer `SESSION_SECRET` avec `openssl rand -hex 32`. Le remplacer puis redémarrer invalide les sessions existantes.
+- J5 : après construction, exécuter `npm run user:create` deux fois pour créer les comptes. La saisie du mot de passe est masquée.
 
 ## Points ouverts
 
 - J1 : `npm test` avant le jalon échouait faute de script initial ; la suite est créée et la CI est verte.
 - J4 : Vite signale un bundle initial de 782 Ko (227 Ko gzip). Le build aboutit.
+- J5 : les mises à jour Dependabot commenceront après l'arrivée de sa configuration sur la branche par défaut, lors de la fusion humaine vers `main`.

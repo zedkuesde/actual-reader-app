@@ -1,6 +1,9 @@
 import { expect, test, vi } from 'vitest';
 import type { QuerySpec } from '../../../shared/src/query-spec.ts';
-import { buildApp } from '../app.ts';
+import {
+  authenticatedInject,
+  makeTestApp,
+} from '../../../fixtures/test-session.ts';
 import { FakeActualClient } from '../actual/fake-actual-client.ts';
 
 const spec: QuerySpec = {
@@ -14,9 +17,10 @@ const spec: QuerySpec = {
 const makeActualClient = () => new FakeActualClient();
 
 test('POST /api/query aggregates signed cents and labels the groups from metadata', async () => {
-  const app = await buildApp({ makeActualClient });
+  const app = await makeTestApp({ makeActualClient });
   try {
-    const response = await app.inject({
+    const inject = await authenticatedInject(app);
+    const response = await inject({
       method: 'POST',
       url: '/api/query',
       payload: { spec },
@@ -35,8 +39,9 @@ test('POST /api/query aggregates signed cents and labels the groups from metadat
 });
 
 test('POST /api/query validates the shape, dates, and filter identifiers', async () => {
-  const app = await buildApp({ makeActualClient });
+  const app = await makeTestApp({ makeActualClient });
   try {
+    const inject = await authenticatedInject(app);
     const invalidPayloads = [
       { spec, extra: true },
       { spec: { ...spec, extra: true } },
@@ -61,7 +66,7 @@ test('POST /api/query validates the shape, dates, and filter identifiers', async
       })),
     ];
     for (const payload of invalidPayloads) {
-      const response = await app.inject({
+      const response = await inject({
         method: 'POST',
         url: '/api/query',
         payload,
@@ -75,7 +80,7 @@ test('POST /api/query validates the shape, dates, and filter identifiers', async
       });
     }
 
-    const malformed = await app.inject({
+    const malformed = await inject({
       method: 'POST',
       url: '/api/query',
       headers: { 'content-type': 'application/json' },
@@ -89,13 +94,14 @@ test('POST /api/query validates the shape, dates, and filter identifiers', async
 });
 
 test('a known tag outside the selected period returns zero and an unknown tag returns 422', async () => {
-  const app = await buildApp({
+  const app = await makeTestApp({
     makeActualClient,
     now: () => new Date('2025-06-02T10:00:00Z'),
   });
   try {
+    const inject = await authenticatedInject(app);
     const request = (tag: string) =>
-      app.inject({
+      inject({
         method: 'POST',
         url: '/api/query',
         payload: {
@@ -128,9 +134,10 @@ test('an Actual failure returns the public 503 error', async () => {
   vi.spyOn(fake, 'listCategories').mockRejectedValueOnce(
     new Error('Internal SDK detail'),
   );
-  const app = await buildApp({ makeActualClient: () => fake });
+  const app = await makeTestApp({ makeActualClient: () => fake });
   try {
-    const response = await app.inject({
+    const inject = await authenticatedInject(app);
+    const response = await inject({
       method: 'POST',
       url: '/api/query',
       payload: { spec },

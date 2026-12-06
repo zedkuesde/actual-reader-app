@@ -29,6 +29,15 @@ import {
 import type { QueryResult, QuerySpec } from '../../shared/src/query-spec.ts';
 
 const requestError = z.object({ error: z.object({ message: z.string() }) });
+const csrfSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+const loginResponse = z.strictObject({ csrfToken: csrfSchema });
+const sessionLostEvent = 'actual-reader:session-lost';
+let csrfToken: string | undefined;
+
+function clearSession() {
+  csrfToken = undefined;
+  document.dispatchEvent(new Event(sessionLostEvent));
+}
 const genericError = 'Une erreur est survenue. Réessayez.';
 const currency = new Intl.NumberFormat('fr-FR', {
   style: 'currency',
@@ -70,25 +79,28 @@ async function request(
 ) {
   let response: Response;
   try {
+    const headers = new Headers();
+    if (body !== undefined) headers.set('content-type', 'application/json');
+    if (method !== 'GET' && csrfToken) headers.set('x-csrf-token', csrfToken);
     response = await fetch(path, {
       method,
       signal,
-      ...(body === undefined
-        ? {}
-        : {
-            body: JSON.stringify(body),
-            headers: { 'content-type': 'application/json' },
-          }),
+      credentials: 'same-origin',
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new Error(genericError);
   }
   if (!response.ok) {
+    if (response.status === 401 && path !== '/api/auth/login') clearSession();
     const parsed = requestError.safeParse(
       await response.json().catch(() => undefined),
     );
     throw new Error(parsed.success ? parsed.data.error.message : genericError);
   }
+  const token = csrfSchema.safeParse(response.headers.get('X-CSRF-Token'));
+  if (token.success && !signal?.aborted) csrfToken = token.data;
   return response;
 }
 
@@ -413,6 +425,77 @@ function CardEditor({ card, onSave, onClose }: EditorProps) {
   );
 }
 
+function LoginForm({ onLogin }: { onLogin: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
+    setError(undefined);
+    try {
+      const { csrfToken: token } = await parseResponse(
+        await request('/api/auth/login', 'POST', {
+          name: form.get('name'),
+          password: form.get('password'),
+        }),
+        loginResponse,
+      );
+      csrfToken = token;
+      onLogin();
+    } catch (failure) {
+      setError(messageOf(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <header>
+        <div className="shell">
+          <span className="brand">Actual Reader</span>
+        </div>
+      </header>
+      <main className="shell">
+        <section className="editor">
+          <h1>Connexion</h1>
+          <form onSubmit={submit}>
+            <label>
+              Nom
+              <input
+                name="name"
+                autoComplete="username"
+                required
+                maxLength={128}
+              />
+            </label>
+            <label>
+              Mot de passe
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                maxLength={256}
+              />
+            </label>
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+            <button type="submit" className="primary" disabled={busy}>
+              Se connecter
+            </button>
+          </form>
+        </section>
+      </main>
+    </>
+  );
+}
+
 function App() {
   const [cards, setCards] = useState<Card[]>();
   const [editor, setEditor] = useState<{ card: Card | null }>();
@@ -420,8 +503,21 @@ function App() {
   const [error, setError] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [needsLogin, setNeedsLogin] = useState(false);
 
   useEffect(() => {
+    function sessionLost() {
+      setCards(undefined);
+      setEditor(undefined);
+      setDemo(false);
+      setNeedsLogin(true);
+    }
+    document.addEventListener(sessionLostEvent, sessionLost);
+    return () => document.removeEventListener(sessionLostEvent, sessionLost);
+  }, []);
+
+  useEffect(() => {
+    if (needsLogin) return;
     const controller = new AbortController();
     setError(undefined);
     void request('/api/cards', 'GET', undefined, controller.signal)
@@ -438,7 +534,7 @@ function App() {
         if (!controller.signal.aborted) setError(messageOf(failure));
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, needsLogin]);
 
   async function save(input: CardInput) {
     const previous = editor?.card;
@@ -492,6 +588,8 @@ function App() {
     });
   }
 
+  if (needsLogin) return <LoginForm onLogin={() => setNeedsLogin(false)} />;
+
   return (
     <>
       <header>
@@ -510,6 +608,19 @@ function App() {
             >
               Prompt
             </button>
+            {cards && (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  void updateDashboard(async () => {
+                    await request('/api/auth/logout', 'POST');
+                    clearSession();
+                  })
+                }
+              >
+                Se déconnecter
+              </button>
+            )}
           </nav>
         </div>
       </header>
