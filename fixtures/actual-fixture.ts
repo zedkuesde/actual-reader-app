@@ -13,6 +13,40 @@ export interface ActualFixture {
 }
 
 export function createActualFixture(): ActualFixture {
+  const split: RawTransaction = {
+    id: 'demo-split',
+    date: '2024-12-31',
+    amountCents: -1600,
+    accountId: 'demo-joint',
+    categoryId: null,
+    payeeId: 'demo-shop',
+    notes: 'Achat fractionné fictif',
+    isParent: true,
+    subtransactions: [
+      {
+        id: 'demo-split-1',
+        date: '2024-12-31',
+        amountCents: -1000,
+        accountId: 'demo-joint',
+        categoryId: 'demo-groceries',
+        payeeId: 'demo-shop',
+        notes: '',
+        isChild: true,
+        parentId: 'demo-split',
+      },
+      {
+        id: 'demo-split-2',
+        date: '2024-12-31',
+        amountCents: -600,
+        accountId: 'demo-joint',
+        categoryId: 'demo-leisure',
+        payeeId: 'demo-shop',
+        notes: '',
+        isChild: true,
+        parentId: 'demo-split',
+      },
+    ],
+  };
   return {
     accounts: [
       {
@@ -34,6 +68,7 @@ export function createActualFixture(): ActualFixture {
     ],
     payees: [{ id: 'demo-shop', name: 'Commerce fictif' }],
     transactions: [
+      split,
       {
         id: 'demo-expense',
         date: '2025-01-31',

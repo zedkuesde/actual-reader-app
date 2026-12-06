@@ -7,8 +7,8 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 |---|---|---|---|---|---|
 | J0 | Acces et test de l'API (humain) | A faire | - | - | docs/API_TEST.md |
 | J1 | Squelette, CI, Docker | Fusionne dans dev | #4 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J2 | Couche Actual (lecture) | PR ouverte | #5 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J3 | Moteur de requetes | A faire | - | - | |
+| J2 | Couche Actual (lecture) | Fusionne dans dev | #5 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
+| J3 | Moteur de requetes | PR ouverte | #6 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J4 | Cartes et dashboard | A faire | - | - | |
 | J5 | Securite applicative | A faire | - | - | |
 | J6 | Exploitation et deploiement | A faire | - | - | |
@@ -39,12 +39,24 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Commandes locales et construction Docker réussies.
 - [x] [AUTO] CI GitHub verte sur la PR.
 
+## J3 - Moteur de requêtes
+
+- [x] [AUTO] Schémas Zod QuerySpec et QueryResult, route `POST /api/query`.
+- [x] [AUTO] Périodes civiles en Europe/Paris et tests aux limites.
+- [x] [AUTO] Filtres, agrégats sum/avg/count, cinq regroupements et extraction des tags.
+- [x] [AUTO] Fixtures inventées avec fractionnement, montant négatif et remboursement.
+- [x] [AUTO] Invariant : somme des groupes égale au total pour sum et count.
+- [x] [AUTO] Couverture minimale de 80 % des lignes sur `shared/` et `server/src/query/`.
+- [x] [AUTO] Commandes locales et construction Docker réussies.
+- [x] [AUTO] CI GitHub verte sur la PR.
+
 ## Validations humaines
 
 | Jalon | Verification                                                          | Fait |
 | ----- | --------------------------------------------------------------------- | ---- |
 | J1    | Aucune                                                                | -    |
 | J2    | Sur le vrai budget, comparer les nombres de comptes et de catégories. | Non  |
+| J3    | Comparer le total d'un tag avec la Summary card d'Actual.             | Non  |
 
 ## Decisions
 
@@ -53,6 +65,11 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - J2 : le rapport de capacités ne contient aucun fractionnement observé. L'adaptateur conserve les enfants renvoyés par le SDK 26.12.0.
 - J2 : les catégories et groupes masqués sont inclus, comme lors du test J0.
 - J2 : une entrée de cache par lecture, valable 60 secondes. Les tags sont comptés une fois par transaction, à partir de ses notes.
+- J3 : `last_3_months` couvre les trois mois civils complets précédents, `ytd` va jusqu'au jour civil à Paris.
+- J3 : une transaction est affectée au premier de ses tags en ordre alphabétique, parmi les tags filtrés s'il y en a.
+- J3 : la moyenne est arrondie au centime le plus proche, à mi-chemin loin de zéro. Les moyennes des groupes ne s'additionnent pas.
+- J3 : seuls les enfants d'une transaction fractionnée sont agrégés, avec leurs propres tags. Le rapport d'API ne contient aucun fractionnement observé, les cas testés sont synthétiques.
+- J3 : `tsx` permet au mode dev de démarrer sous Node 26 avec le TypeScript des adaptateurs.
 
 ## Points ouverts
 
