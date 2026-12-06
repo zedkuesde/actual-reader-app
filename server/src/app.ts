@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
 import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
 import type { RouteOptions } from 'fastify';
@@ -22,6 +23,8 @@ import { registerPromptRoutes } from './llm/prompt-routes.ts';
 import { registerAskRoutes } from './llm/ask-routes.ts';
 import { registerCoupleRoutes } from './couple/couple-routes.ts';
 import { SyncScheduler, syncStatus } from './sync/sync-service.ts';
+
+const bankSyncEnabledSchema = z.enum(['true', 'false']).default('false');
 
 export interface AppOptions {
   serveWeb?: boolean;
@@ -65,7 +68,10 @@ export async function buildApp({
     webRoot: serveWeb ? webRoot : undefined,
   });
   const actual = new ActualService(makeActualClient);
-  const scheduler = new SyncScheduler(db, actual, now);
+  const bankSyncEnabled = bankSyncEnabledSchema.parse(
+    process.env.BANK_SYNC_ENABLED,
+  ) === 'true';
+  const scheduler = new SyncScheduler(db, actual, now, bankSyncEnabled);
   scheduler.start();
   app.get('/healthz', async () => ({ status: 'ok' }));
   app.get('/readyz', async (_request, reply) => {

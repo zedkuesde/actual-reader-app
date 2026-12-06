@@ -46,7 +46,7 @@ type PromptDoc = { text: string; mentions: { kind: 'tag' | 'period' | 'category'
 ```
 Les champs de filtre contiennent des identifiants (categories, comptes, beneficiaires) ou des tags normalises. Un identifiant ou tag inconnu renvoie UNKNOWN_TAG ou VALIDATION.
 
-## ActualClient (lecture seule)
+## ActualClient (lecture seule, sauf synchronisation bancaire à J12)
 ```ts
 interface ActualClient {
   listAccounts(): Promise<Account[]>;
@@ -58,7 +58,7 @@ interface ActualClient {
   close(): Promise<void>;
 }
 ```
-Aucune methode d'ecriture avant J13. Les tags sont extraits des notes par le code, jamais par le client.
+`runBankSync` est la seule action bancaire autorisée à J12, uniquement avec `BANK_SYNC_ENABLED=true`; le défaut est `false`. L'adaptateur compte les éléments de `newTransactions` validés par Zod. Aucune autre methode d'ecriture avant J13. Les tags sont extraits des notes par le code, jamais par le client.
 
 ## LlmClient
 ```ts

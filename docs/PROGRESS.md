@@ -127,6 +127,8 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 
 - [x] [AUTO] Planificateur quotidien, client simulé et exécution sérialisée avec les lectures Actual; arrêt attend la synchronisation active.
 - [x] [AUTO] Journal `sync_log` sans données financières et date de consentement ISO enregistrable par commande admin.
+- [x] [AUTO] Synchronisation bancaire activée uniquement par `BANK_SYNC_ENABLED=true`; `sync()` et le journal restent quotidiens quand le flag est désactivé.
+- [x] [AUTO] Journal enrichi avec `added_count` et `duration_ms`; `runBankSync` est l'unique action bancaire autorisée à J12.
 - [x] [AUTO] Fraîcheur à 36 h, avertissement de consentement à 14 jours et contrat `/readyz` testé avec horloge injectée.
 - [x] [AUTO] Pastille et avertissements français dans le tableau de bord.
 - [x] [AUTO] Tests ciblés, lint, typecheck, suite, build et construction Docker.
@@ -150,7 +152,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J9    | Vérifier cinq questions libres sur les données réelles.                   | Non  |
 | J10   | Vérifier l'ergonomie du panneau de transactions sur mobile et bureau.     | Non  |
 | J11   | Valider la règle de répartition avec Mathilde.                            | Non  |
-| J12   | Valider une synchronisation bancaire réelle et le consentement renouvelé. | Non  |
+| J12   | Activer `BANK_SYNC_ENABLED=true` sur le VPS, synchroniser et vérifier les transactions dans Actual. | Non  |
 
 ## Decisions
 
@@ -185,13 +187,12 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - J11 enregistre les charges mensuelles avec les salaires et la règle. Le prorata exige au moins un salaire positif. La part saisie est celle de A et les centimes résiduels lui reviennent.
 - J11 reporte uniquement les dépenses antérieures au premier jour du mois, dans l'ordre des mois confirmés. Un montant final négatif indique un crédit. L'API bloque la confirmation des mois futurs et renvoie le même résultat si le mois est déjà confirmé.
 - J11 associe une seule dépense à chaque débit Actual, enfant de fractionnement compris. Une créance envers un tiers est suivie jusqu'à réception et reste hors des reports du couple.
-- J12 garde `runBankSync` simulé jusqu'à la validation humaine; le client SDK réel reste en lecture seule.
+- J12 désactive `BANK_SYNC_ENABLED` par défaut; l'humain active la synchro bancaire après validation du consentement.
 
 ## Points ouverts
 
 - J1 : `npm test` avant le jalon échouait faute de script initial ; la suite est créée et la CI est verte.
 - J4 : Vite signale un bundle initial de 782 Ko (227 Ko gzip). Le build aboutit.
 - J5 : les mises à jour Dependabot commenceront après l'arrivée de sa configuration sur la branche par défaut, lors de la fusion humaine vers `main`.
-- J12 : le planificateur et les contrôles sont en place; le déclenchement bancaire réel reste une validation humaine pour préserver le SDK en lecture seule.
 - J8 : la qualité du vrai modèle reste à mesurer sur les dix prompts de la validation humaine.
 - J9 : la pertinence des questions libres sur données réelles reste à valider avec cinq exemples.
