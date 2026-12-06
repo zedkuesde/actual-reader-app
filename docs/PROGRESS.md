@@ -15,7 +15,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J7 | Editeur de prompt guide | Fusionne dans dev | #10 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J8 | Prompt vers carte (LLM) | Fusionne dans dev | #11 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J9 | Questions libres | Fusionne dans dev | #12 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J10 | Cartes interactives | En cours | - | 2026-12-06 | Contrôles locaux réussis. CI GitHub en attente. |
+| J10 | Cartes interactives | PR ouverte | #13 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J11 | Fonctions couple | A faire | - | - | |
 | J12 | Synchro bancaire auto | A faire | - | - | |
 | J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
@@ -112,7 +112,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Propriété du total de la liste égal à la valeur de la carte ou du segment.
 - [x] [AUTO] Panneau latéral accessible, tri, pagination et ouverture depuis la carte ou un segment.
 - [x] [AUTO] Commandes locales et construction Docker réussies.
-- [ ] [AUTO] CI GitHub verte sur la PR.
+- [x] [AUTO] CI GitHub verte sur la PR.
 
 ## Validations humaines
 
