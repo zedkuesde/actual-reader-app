@@ -48,23 +48,30 @@ test('créer, modifier puis supprimer une carte depuis le tableau de bord', asyn
     await expect(page.getByText('Mode démo')).toBeVisible();
     await page.getByRole('button', { name: 'Ajouter une carte' }).click();
     await page.getByRole('textbox', { name: 'Titre' }).fill('Carte fictive');
-    await page.getByRole('textbox', { name: 'JSON de la spécification' }).fill(
-      JSON.stringify({
-        kind: 'stat',
-        measure: 'sum',
-        filters: { tags: [], categories: [], payees: [], accounts: [] },
-        period: { type: 'custom', start: '2024-12-31', end: '2025-02-01' },
-        groupBy: null,
-      }),
+    const prompt = page.getByRole('textbox', { name: 'Prompt', exact: true });
+    await prompt.pressSequentially('Afficher #co');
+    await page.getByRole('option', { name: '#commun', exact: true }).click();
+    await prompt.pressSequentially('@');
+    await page.getByRole('option', { name: '@Dates personnalisées' }).click();
+    await page.getByLabel('Début', { exact: true }).fill('2024-12-31');
+    await page.getByLabel('Fin', { exact: true }).fill('2025-02-01');
+    await page.getByRole('button', { name: 'Insérer la période' }).click();
+    await page.getByRole('button', { name: 'Générer', exact: true }).click();
+    await expect(page.locator('.preview').getByRole('status')).toContainText(
+      '7,34',
     );
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     const created = page.getByRole('article', {
       name: 'Carte fictive',
       exact: true,
     });
-    await expect(created.getByRole('status')).toContainText('23,34');
+    await expect(created.getByRole('status')).toContainText('7,34');
 
     await created.getByRole('button', { name: 'Modifier' }).click();
+    await expect(prompt.locator('.prompt-mention')).toHaveText([
+      '#commun',
+      '@Du 2024-12-31 au 2025-02-01',
+    ]);
     await page
       .getByRole('textbox', { name: 'Titre' })
       .fill('Carte fictive modifiée');
@@ -87,6 +94,7 @@ test('créer, modifier puis supprimer une carte depuis le tableau de bord', asyn
     await expect(updated.getByRole('table')).toContainText('Courses');
     await updated.getByText('JSON de la spécification').click();
     await expect(updated.locator('pre')).toContainText('"kind": "table"');
+    await expect(updated.locator('pre')).toContainText('"commun"');
 
     await updated.getByRole('button', { name: 'Supprimer' }).click();
     await expect(page.getByText('Aucune carte pour le moment.')).toBeVisible();

@@ -11,8 +11,8 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J3 | Moteur de requetes | Fusionne dans dev | #6 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J4 | Cartes et dashboard | Fusionne dans dev | #7 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J5 | Securite applicative | Fusionne dans dev | #8 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J6 | Exploitation et deploiement | PR ouverte | #9 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J7 | Editeur de prompt guide | A faire | - | - | |
+| J6 | Exploitation et deploiement | Fusionne dans dev | #9 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
+| J7 | Editeur de prompt guide | PR ouverte | #10 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J8 | Prompt vers carte (LLM) | A faire | - | - | |
 | J9 | Questions libres | A faire | - | - | |
 | J10 | Cartes interactives | A faire | - | - | |
@@ -79,6 +79,15 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Documentation d'exploitation et vérifications locales à jour.
 - [x] [AUTO] CI GitHub verte sur la PR.
 
+## J7 - Éditeur de prompt guidé
+
+- [x] [AUTO] Éditeur TipTap avec les cinq mentions, suggestions filtrées et calendrier.
+- [x] [AUTO] Aller-retour PromptDoc sans perte de texte ni de mentions.
+- [x] [AUTO] QuerySpec Zod produite depuis les seules mentions et conservation de la spec existante en édition.
+- [x] [AUTO] Tests de l'éditeur et parcours navigateur avec des données synthétiques.
+- [x] [AUTO] Commandes locales et construction Docker réussies.
+- [x] [AUTO] CI GitHub verte sur la PR.
+
 ## Validations humaines
 
 | Jalon | Verification                                                          | Fait |
@@ -92,6 +101,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J6    | Tester une restauration complète dans un dossier de test.             | Non  |
 | J6    | Effectuer une mise à jour d'essai puis forcer un rollback.            | Non  |
 | J6    | Activer le timer et vérifier la première sauvegarde.                  | Non  |
+| J7    | Donner un avis sur l'ergonomie de la saisie guidée.                   | Non  |
 
 ## Decisions
 
@@ -113,6 +123,9 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - J5 : après construction, exécuter `npm run user:create` deux fois pour créer les comptes. La saisie du mot de passe est masquée.
 - J6 : sauvegarder `app.sqlite` avec `.backup`, en excluant le cache Actual reconstructible. Tout export nécessite le chiffrement `age`.
 - J6 : les scripts de mise à jour et de rollback se connectent depuis l'application avec un compte existant, fourni par le fichier d'environnement privé.
+- J7 : le texte d'un PromptDoc à mentions commence par `[[actual-reader-mentions:v1]]` et un saut de ligne. `[[n]]` représente la mention d'indice n. Les antislashs et crochets ouvrants littéraux sont échappés.
+- J7 : la dernière mention de période l'emporte. Un calendrier utilise l'identifiant `custom:YYYY-MM-DD:YYYY-MM-DD`. La mesure locale par défaut est la somme.
+- J7 : l'ouverture d'une carte conserve le prompt et le JSON enregistrés. Le bouton Générer remplace la spec à partir des mentions seules.
 
 ## Points ouverts
 
@@ -120,3 +133,4 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - J4 : Vite signale un bundle initial de 782 Ko (227 Ko gzip). Le build aboutit.
 - J5 : les mises à jour Dependabot commenceront après l'arrivée de sa configuration sur la branche par défaut, lors de la fusion humaine vers `main`.
 - J6 : le contrôle de fraîcheur mentionné dans OPERATIONS est prévu au J12. `/readyz` suit le format de CONTRATS et ne vérifie que SQLite à ce stade.
+- J7 : l'interprétation du texte libre reste prévue au J8.
