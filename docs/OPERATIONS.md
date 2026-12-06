@@ -1,35 +1,123 @@
-# Exploitation : deploiement, sauvegarde, mise a jour
+# Exploitation : déploiement, sauvegarde et mise à jour
 
 ## Disposition sur le VPS
+
 ```text
 /opt/actual-reader/
-  repo/            depot clone
-  deploy/.env      secrets (chmod 600), copie de repo/deploy/.env.example
-  data/            base SQLite et cache (volume monte sur /data)
-  backups/         sauvegardes
+  repo/            dépôt cloné
+  deploy/.env      configuration privée (droits 600)
+  data/            app.sqlite et cache Actual, montés sur /data (UID et GID 1000)
+  backups/         sauvegardes privées (dossiers 700, fichiers 600)
 ```
-Caddy : ajouter un bloc depuis deploy/Caddyfile.example vers le service de l'app, sur le reseau Docker externe caddy_net (a faire correspondre au reseau reel de ton Caddy). Seul Caddy publie 80 et 443.
 
-## Scripts (scripts/ops/, bash, set -euo pipefail, verifies par shellcheck)
-- deploy.sh : premiere installation. Verifie .env et les prerequis, construit l'image, demarre, attend /healthz.
-- backup.sh : sauvegarde coherente de /data (commande .backup de SQLite, jamais une copie a chaud), archive datee, empreinte SHA-256, chiffrement age si BACKUP_AGE_RECIPIENT est defini (obligatoire pour toute copie hors VPS), retention 7 quotidiennes et 4 hebdomadaires, journal.
-- restore.sh : arrete l'app, verifie l'empreinte, restaure, redemarre, controle /healthz. Option --dry-run.
-- update.sh : sauvegarde, recupere la version cible (tag), construit, redemarre (les migrations s'appliquent au demarrage), controle /healthz et /readyz. Si le controle echoue : appelle rollback.sh.
-- rollback.sh : revient a l'image precedente et restaure la sauvegarde de pre-mise a jour.
+Le seul service exposé est le Caddy existant. Ajouter le bloc de
+`deploy/Caddyfile.example` à sa configuration, remplacer le domaine et
+vérifier le réseau externe `caddy_net`. Si son nom diffère, renseigner
+`CADDY_NETWORK` dans le fichier d'environnement. Caddy relaie vers
+`actual-reader-app:3000`.
 
-## Planification
-Timer systemd quotidien pour backup.sh : deploy/actual-reader-backup.service et deploy/actual-reader-backup.timer (a copier dans /etc/systemd/system puis systemctl enable --now actual-reader-backup.timer). Copie hors VPS optionnelle (rclone), chiffree.
+## Première installation
 
-## Migrations
-Fichiers SQL versionnes dans server/migrations/, appliques au demarrage dans une transaction. La sauvegarde de securite est faite par update.sh, pas a chaque demarrage.
+Prérequis sur le VPS : Bash, Docker avec Compose, Git, la commande `sqlite3`
+et un outil SHA-256 (`sha256sum` ou `shasum`). Exécuter les scripts avec un
+compte qui peut accéder aux dossiers et à Docker. Les exemples utilisent
+`sudo` pour l'installation et la restauration.
 
-## Surveillance
-- /healthz : le processus repond.
-- /readyz : base accessible et derniere synchronisation recente (moins de 36 h). Utilisable par un moniteur externe (par exemple Uptime Kuma).
-- Alerte optionnelle par webhook (NTFY_URL) en cas d'echec de sauvegarde ou de synchronisation.
+```bash
+cd /opt/actual-reader/repo
+sudo install -d -m 700 /opt/actual-reader/deploy
+sudo install -m 600 deploy/.env.example /opt/actual-reader/deploy/.env
+sudoedit /opt/actual-reader/deploy/.env
+sudo scripts/ops/deploy.sh
+```
 
-## Verification humaine
-1. Deploiement initial sur le VPS.
-2. Restauration complete dans un dossier de test.
-3. Mise a jour d'essai puis rollback force.
-4. Timer de sauvegarde actif, premiere sauvegarde presente.
+Renseigner les paramètres dans `deploy/.env` et générer un secret de session
+avec `openssl rand -hex 32`. Les fichiers d'environnement ne sont pas
+chargés comme scripts Shell. Une fois le service démarré, créer les deux
+comptes :
+
+```bash
+reader_env=/opt/actual-reader/deploy/.env
+sudo APP_ENV_FILE="$reader_env" docker compose --env-file "$reader_env" \
+  -f deploy/docker-compose.yml exec app npm run user:create
+sudo APP_ENV_FILE="$reader_env" docker compose --env-file "$reader_env" \
+  -f deploy/docker-compose.yml exec app npm run user:create
+```
+
+Renseigner `OPS_AUTH_NAME` et `OPS_AUTH_PASSWORD` avec un compte existant,
+puis recréer le service avant la première mise à jour. Ces identifiants
+servent à vérifier `/readyz` dans le conteneur. Ils sont conservés dans le
+même fichier privé et n'apparaissent pas dans les arguments des commandes.
+
+```bash
+sudoedit "$reader_env"
+sudo APP_ENV_FILE="$reader_env" docker compose --env-file "$reader_env" \
+  -f deploy/docker-compose.yml up -d --no-build --force-recreate app
+```
+
+## Sauvegarde et restauration
+
+`backup.sh` crée un instantané de `app.sqlite` avec `.backup`, vérifie
+SQLite, puis publie l'archive et son empreinte SHA-256. Le cache Actual
+est exclu car il peut être reconstruit. Les sept derniers jours sauvegardés
+et quatre semaines sont conservés.
+
+```bash
+sudo scripts/ops/backup.sh
+sudo scripts/ops/restore.sh --dry-run "$reader_archive"
+sudo scripts/ops/restore.sh "$reader_archive"
+```
+
+Définir `reader_archive` avec le chemin affiché par la sauvegarde. La
+restauration contrôle l'empreinte, le contenu de l'archive et SQLite avant
+tout arrêt. Elle remplace ensuite la base sur le même système de fichiers
+et vérifie `/healthz` après redémarrage. Le mode `--dry-run` ne change ni la
+base ni le service.
+
+Pour chiffrer les archives avec `age`, renseigner `BACKUP_AGE_RECIPIENT`.
+Pour restaurer une archive chiffrée, configurer `BACKUP_AGE_IDENTITY_FILE`
+avec le chemin de la clé privée (droits 600). Pour une copie hors VPS,
+utiliser `backup.sh --export distant:chemin` avec `rclone` et un
+destinataire `age`. Le script refuse tout export sans chiffrement.
+`NTFY_URL` peut recevoir une alerte HTTPS générique en cas d'échec.
+
+## Mise à jour et rollback
+
+```bash
+sudo scripts/ops/update.sh "$reader_version"
+sudo scripts/ops/rollback.sh
+```
+
+Définir `reader_version` avec le tag Git cible. La mise à jour part d'un
+service sain, conserve l'image précédente et vérifie la sauvegarde avant
+de changer de version. Les migrations s'exécutent au démarrage depuis
+`server/migrations/`. Si `/healthz` ou `/readyz` échoue, le rollback restaure
+l'image et la base précédentes. Les mêmes contrôles s'appliquent au
+rollback manuel. Les scripts sérialisent les opérations qui touchent à
+la base ou au déploiement.
+
+## Planification et surveillance
+
+```bash
+sudo install -m 644 deploy/actual-reader-backup.service /etc/systemd/system/
+sudo install -m 644 deploy/actual-reader-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now actual-reader-backup.timer
+sudo systemctl start actual-reader-backup.service
+```
+
+- `/healthz` est public et confirme que le processus répond.
+- `/readyz` exige une session. J6 vérifie SQLite. Les champs liés à la
+  synchronisation et au consentement restent à `null` jusqu'au J12, qui
+  ajoutera le contrôle de fraîcheur de 36 heures.
+- Pour renouveler le mot de passe Actual ou la clé LLM, changer la
+  valeur côté fournisseur, remplacer la valeur dans `deploy/.env` et
+  recréer le service. Pour les sessions, générer un nouveau secret
+  puis recréer le service. Les sessions existantes seront invalidées.
+
+## Vérification humaine
+
+1. Effectuer le premier déploiement sur le VPS.
+2. Tester une restauration complète dans un dossier de test.
+3. Effectuer une mise à jour d'essai puis forcer un rollback.
+4. Vérifier que le timer est actif et que la première sauvegarde est présente.

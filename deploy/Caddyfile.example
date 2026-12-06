@@ -1,7 +1,7 @@
 reader.example.com {
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
-	reverse_proxy app:3000
+	reverse_proxy actual-reader-app:3000
 	log {
 		output file /var/log/caddy/reader.log
 		format filter {

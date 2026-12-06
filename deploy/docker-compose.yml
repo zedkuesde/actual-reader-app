@@ -2,14 +2,18 @@ services:
   app:
     build:
       context: ..
-    image: actual-reader:local
+    image: ${APP_IMAGE:-actual-reader:local}
     restart: unless-stopped
-    env_file: .env
+    env_file: ${APP_ENV_FILE:-.env}
     environment:
       NODE_ENV: production
       DATA_DIR: /data
     volumes:
-      - ../../data:/data
+      - type: bind
+        source: ${APP_DATA_DIR:-../../data}
+        target: /data
+        bind:
+          create_host_path: false
     read_only: true
     tmpfs:
       - /tmp
@@ -25,12 +29,14 @@ services:
       timeout: 5s
       retries: 3
     networks:
-      - internal
-      - proxy
+      internal:
+      proxy:
+        aliases:
+          - actual-reader-app
 
 networks:
   internal:
     internal: true
   proxy:
     external: true
-    name: caddy_net
+    name: ${CADDY_NETWORK:-caddy_net}
