@@ -12,23 +12,26 @@ En cas de difference de format ou de nom entre documents, docs/CONTRATS.md fait 
 2. Actual en lecture seule jusqu'a J13.
 3. Jamais de push sur main. Integration par la branche dev.
 4. Montants en centimes entiers. Aucun calcul d'argent par le LLM.
-5. Decision absente des documents : choisis l'option la plus simple et la plus sure, note-la dans PROGRESS.md (Decisions). N'ajoute pas de fonctionnalite.
-6. Contradiction entre documents ou avec un test existant : n'invente pas. Applique CONTRATS.md, puis le cahier des charges, note la contradiction dans PROGRESS.md (Points ouverts). Si elle bloque le jalon, arrete-toi.
+5. Decision absente des documents : choisis l'option la plus simple et la plus sure, note-la en une ligne dans PROGRESS.md (Decisions). N'ajoute pas de fonctionnalite.
+6. Contradiction entre documents : applique CONTRATS.md, puis le cahier des charges, note-la dans PROGRESS.md (Points ouverts). Ne t'arrete que si elle bloque le jalon.
+
+## Sobriete
+Environnement de test, sans donnees critiques. Pas de copies, sauvegardes ou branches de precaution. Pas de refactor hors du jalon. Ne relis pas des fichiers deja connus. Tests proportionnes (docs/TESTING.md). Documentation brave : une ligne par decision.
 
 ## Branches et PR
 - Cree la branche dev depuis main si elle n'existe pas.
 - Chaque jalon : branche feat/jN-slug depuis dev, une PR vers dev.
 - Fusion (squash) de ta PR dans dev autorisee quand la CI est verte et que tous les criteres [AUTO] sont coches. Si la fusion est refusee (protection de branche, CI absente ou en echec), laisse la PR ouverte, note-le dans PROGRESS.md et enchaine sur le jalon suivant depuis la branche du jalon precedent, en l'indiquant dans la PR.
-- Avant de commencer un jalon, relis le diff du jalon precedent et verifie que ses tests passent toujours.
+- Avant de commencer un jalon, lance la suite de tests complete : si elle echoue, corrige d'abord.
 - Seul l'humain fusionne dev dans main.
 
 ## Workflow d'un jalon
 1. Ecris le plan (cases a cocher) dans docs/PROGRESS.md.
 2. Code par petits commits conventionnels (feat:, fix:, test:, docs:, chore:).
-3. Ecris les tests en meme temps que le code (docs/TESTING.md). Lance : npm run lint, typecheck, test, build, et docker build.
-4. Verifie chaque critere [AUTO], un par un. Liste les criteres [HUMAIN] dans PROGRESS.md (tableau Validations humaines).
-5. Mets a jour PROGRESS.md (statut, date, resume, decisions, points ouverts, commandes de verification).
-6. PR : titre 'Jn - titre', description avec resume, criteres coches, risques, comment tester. Verifie qu'aucun secret n'est dans le diff.
+3. Ecris les tests en meme temps que le code. Lance : npm run lint, typecheck, test, build, et docker build.
+4. Verifie chaque critere [AUTO]. Liste les criteres [HUMAIN] dans PROGRESS.md (tableau Validations humaines).
+5. Mets a jour PROGRESS.md (statut, date, decisions, points ouverts).
+6. PR : titre 'Jn - titre', description courte (resume, criteres coches, comment tester). Verifie qu'aucun secret n'est dans le diff.
 
 ## Conventions
 - Arborescence : celle du cahier des charges (section 5). Pas de nouveau dossier racine sans decision notee.
@@ -46,7 +49,7 @@ Un test qui echoue apres 3 tentatives de correction : arrete-toi, note le blocag
 ## Qualite
 - TypeScript strict, pas de any non justifie. Zod pour toute entree ou sortie externe (HTTP, LLM, Actual).
 - Le LLM produit du JSON valide par schema ; le code execute et calcule.
-- Dependance nouvelle : justifie-la dans la PR.
+- Dependance nouvelle : justifie-la en une ligne dans la PR.
 - Erreurs claires pour l'utilisateur, sans details internes. Journaux sans libelles ni montants.
 
 ## Commandes (creees en J1)
