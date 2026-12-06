@@ -33,3 +33,4 @@ export const cardOrderSchema = z.strictObject({
 
 export type Card = z.infer<typeof cardSchema>;
 export type CardInput = z.infer<typeof cardInputSchema>;
+export type PromptDoc = z.infer<typeof promptDocSchema>;

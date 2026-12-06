@@ -245,6 +245,50 @@
           0.9rem ui-monospace,
           monospace;
       }
+      .prompt,
+      .prompt-dates {
+        margin-bottom: 1rem;
+      }
+      .prompt-label {
+        font-weight: 600;
+      }
+      .prompt #prompt-guide {
+        margin: 0.3rem 0;
+      }
+      .prompt-input,
+      .prompt-dates {
+        border: 1px solid #c9d4e4;
+        border-radius: 0.55rem;
+        padding: 0.55rem 0.65rem;
+      }
+      .prompt-input {
+        min-height: 4.5rem;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .prompt-input p {
+        margin: 0;
+      }
+      .prompt-input:focus {
+        outline: 2px solid #265eb2;
+        outline-offset: 3px;
+      }
+      .prompt-mention {
+        border-radius: 0.25rem;
+        background: #e7effc;
+        color: #174484;
+        padding-inline: 0.2rem;
+      }
+      .prompt-suggestions,
+      .prompt-date-fields {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-top: 0.45rem;
+      }
+      .prompt-suggestions [aria-selected='true'] {
+        outline: 2px solid #265eb2;
+      }
       .editor .actions {
         margin-top: 1rem;
       }

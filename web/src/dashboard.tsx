@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -17,16 +17,35 @@ import {
 } from 'recharts';
 import { z } from 'zod';
 import {
+  accountSchema,
+  categorySchema,
+  payeeSchema,
+  tagCountSchema,
+} from '../../shared/src/actual.ts';
+import {
   cardInputSchema,
   cardSchema,
   cardsSchema,
 } from '../../shared/src/card.ts';
-import type { Card, CardInput } from '../../shared/src/card.ts';
+import type { Card, CardInput, PromptDoc } from '../../shared/src/card.ts';
+import { defaultGroupBy, specFromMentions } from '../../shared/src/prompt.ts';
 import {
   queryResultSchema,
   querySpecSchema,
 } from '../../shared/src/query-spec.ts';
 import type { QueryResult, QuerySpec } from '../../shared/src/query-spec.ts';
+import type { MentionCatalog } from './prompt-editor.tsx';
+
+const GuidedPromptEditor = lazy(async () => ({
+  default: (await import('./prompt-editor.tsx')).PromptEditor,
+}));
+const emptyCatalog: MentionCatalog = {
+  tag: [],
+  category: [],
+  account: [],
+  payee: [],
+};
+const emptyPrompt: PromptDoc = { text: '', mentions: [] };
 
 const requestError = z.object({ error: z.object({ message: z.string() }) });
 const csrfSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
@@ -108,6 +127,37 @@ async function parseResponse<T>(response: Response, schema: z.ZodType<T>) {
   const parsed = schema.safeParse(await response.json().catch(() => undefined));
   if (!parsed.success) throw new Error(genericError);
   return parsed.data;
+}
+
+async function loadMentionCatalog(
+  signal: AbortSignal,
+): Promise<MentionCatalog> {
+  async function getMeta<T>(resource: string, schema: z.ZodType<T>) {
+    return parseResponse(
+      await request(`/api/meta/${resource}`, 'GET', undefined, signal),
+      z.array(schema),
+    );
+  }
+  const [tags, categories, accounts, payees] = await Promise.all([
+    getMeta('tags', tagCountSchema),
+    getMeta('categories', categorySchema),
+    getMeta('accounts', accountSchema),
+    getMeta('payees', payeeSchema),
+  ]);
+  return {
+    tag: tags.map(({ tag }) => ({ kind: 'tag', id: tag, label: tag })),
+    category: categories.map(({ id, name }) => ({
+      kind: 'category',
+      id,
+      label: name,
+    })),
+    account: accounts.map(({ id, name }) => ({
+      kind: 'account',
+      id,
+      label: name,
+    })),
+    payee: payees.map(({ id, name }) => ({ kind: 'payee', id, label: name })),
+  };
 }
 
 function formatValue(value: number, measure: QuerySpec['measure']) {
@@ -299,20 +349,56 @@ interface EditorProps {
 
 function CardEditor({ card, onSave, onClose }: EditorProps) {
   const [title, setTitle] = useState(card?.title ?? '');
-  const [text, setText] = useState(card?.prompt.text ?? '');
+  const initialPrompt = card?.prompt ?? emptyPrompt;
+  const [prompt, setPrompt] = useState(initialPrompt);
   const [json, setJson] = useState(
     JSON.stringify(card?.spec ?? emptySpec, null, 2),
   );
   const [preview, setPreview] = useState<QuerySpec>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [catalog, setCatalog] = useState<MentionCatalog>();
+  const [catalogError, setCatalogError] = useState(false);
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
   const spec = draftSpec(json);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadMentionCatalog(controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setCatalog(result);
+        setCatalogError(false);
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setCatalog((current) => current ?? emptyCatalog);
+        setCatalogError(true);
+      });
+    return () => controller.abort();
+  }, [catalogAttempt]);
+
+  function generate() {
+    try {
+      const generated = specFromMentions(
+        prompt,
+        spec?.kind ?? card?.spec.kind ?? 'stat',
+      );
+      setJson(JSON.stringify(generated, null, 2));
+      setPreview(generated);
+      setError(undefined);
+    } catch {
+      setError(
+        'Une mention ne peut pas être utilisée. Vérifiez la période et les filtres.',
+      );
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsed = cardInputSchema.safeParse({
       title,
-      prompt: { text, mentions: card?.prompt.mentions ?? [] },
+      prompt,
       spec,
     });
     if (!parsed.success) {
@@ -346,14 +432,31 @@ function CardEditor({ card, onSave, onClose }: EditorProps) {
             onChange={(event) => setTitle(event.target.value)}
           />
         </label>
-        <label>
-          Prompt
-          <textarea
-            rows={2}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-          />
-        </label>
+        <Suspense fallback={<p role="status">Chargement de l’éditeur…</p>}>
+          {catalog ? (
+            <GuidedPromptEditor
+              initial={initialPrompt}
+              catalog={catalog}
+              onChange={(next) => {
+                setPrompt(next);
+                setPreview(undefined);
+              }}
+            />
+          ) : (
+            <p role="status">Chargement des mentions…</p>
+          )}
+        </Suspense>
+        {catalogError && (
+          <p className="error" role="alert">
+            Les suggestions d’Actual sont indisponibles.{' '}
+            <button
+              type="button"
+              onClick={() => setCatalogAttempt((current) => current + 1)}
+            >
+              Réessayer
+            </button>
+          </p>
+        )}
         <label>
           Type de carte
           <select
@@ -362,13 +465,7 @@ function CardEditor({ card, onSave, onClose }: EditorProps) {
             onChange={(event) => {
               if (!spec) return;
               const kind = querySpecSchema.shape.kind.parse(event.target.value);
-              const groupBy =
-                spec.groupBy ??
-                (kind === 'line'
-                  ? 'month'
-                  : kind === 'stat'
-                    ? null
-                    : 'category');
+              const groupBy = spec.groupBy ?? defaultGroupBy(kind);
               setJson(JSON.stringify({ ...spec, kind, groupBy }, null, 2));
               setPreview(undefined);
             }}
@@ -381,25 +478,31 @@ function CardEditor({ card, onSave, onClose }: EditorProps) {
             ))}
           </select>
         </label>
-        <label>
-          JSON de la spécification
-          <textarea
-            className="json-input"
-            rows={12}
-            value={json}
-            spellCheck={false}
-            onChange={(event) => {
-              setJson(event.target.value);
-              setPreview(undefined);
-            }}
-          />
-        </label>
+        <details>
+          <summary>JSON de la spécification</summary>
+          <label>
+            Modifier le JSON
+            <textarea
+              className="json-input"
+              rows={12}
+              value={json}
+              spellCheck={false}
+              onChange={(event) => {
+                setJson(event.target.value);
+                setPreview(undefined);
+              }}
+            />
+          </label>
+        </details>
         {error && (
           <p className="error" role="alert">
             {error}
           </p>
         )}
         <div className="actions">
+          <button type="button" disabled={busy} onClick={generate}>
+            Générer
+          </button>
           <button type="submit" className="primary" disabled={busy}>
             Enregistrer
           </button>
