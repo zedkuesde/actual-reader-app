@@ -11,7 +11,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J3 | Moteur de requetes | Fusionne dans dev | #6 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J4 | Cartes et dashboard | Fusionne dans dev | #7 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J5 | Securite applicative | Fusionne dans dev | #8 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
-| J6 | Exploitation et deploiement | En cours | - | 2026-12-06 | Contrôles locaux réussis, CI GitHub à exécuter. |
+| J6 | Exploitation et deploiement | PR ouverte | #9 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J7 | Editeur de prompt guide | A faire | - | - | |
 | J8 | Prompt vers carte (LLM) | A faire | - | - | |
 | J9 | Questions libres | A faire | - | - | |
@@ -77,7 +77,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Test synthétique de sauvegarde puis restauration à l'identique, dont le contrôle sans restauration.
 - [x] [AUTO] `/healthz` public et `/readyz` authentifié au format contractuel.
 - [x] [AUTO] Documentation d'exploitation et vérifications locales à jour.
-- [ ] [AUTO] CI GitHub verte sur la PR.
+- [x] [AUTO] CI GitHub verte sur la PR.
 
 ## Validations humaines
 
