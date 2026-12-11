@@ -7,6 +7,7 @@ import { expect, test } from 'vitest';
 const readOnlyExports = new Set([
   'downloadBudget',
   'getAccounts',
+  'getAccountBalance',
   'getCategories',
   'getCategoryGroups',
   'getPayees',

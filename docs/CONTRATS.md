@@ -30,6 +30,8 @@ Un tag est un # precede du debut de la note ou d'un espace, suivi de [a-z0-9][a-
   - Une dépense reçoit `{ transactionId, date, kind: 'shared', shareRatio, payer: 'A' | 'B', note? }` ou `{ transactionId, date, kind: 'third_party', claimCents, note? }`. `shareRatio` exprime la part de A en points de base, de 0 à 10 000. Le serveur lit le montant du débit Actual. Une transaction ne peut être enregistrée qu'une fois. GET renvoie la liste et POST l'élément créé, avec `amountCents` et `settledAt` (ISO ou `null`).
   - POST /api/couple/shared-expenses/:transactionId/received marque une créance tiers comme reçue et renvoie l'élément. Le remboursement d'un tiers reste séparé des reports entre partenaires.
   - GET /api/couple/contribution?month=YYYY-MM renvoie `{ contribution, history, canConfirm }`. POST /api/couple/contribution/confirm `{ month }` renvoie le même format après enregistrement (201, ou 200 si le mois est déjà confirmé). L'aperçu peut être `null` sans paramètres. Chaque contribution contient `month`, `settings`, `baseACents`, `baseBCents`, `transferToACents`, `contributionACents`, `contributionBCents`, `expenseIds` et `confirmedAt` (ISO ou `null`). L'historique contient les confirmations du mois le plus récent au plus ancien.
+  - GET/PUT /api/apports/settings lit ou enregistre `{ nameA, nameB, salaryACents, salaryBCents, commonAccountId, incomeCategoryAId, incomeCategoryBId, excludedCategoryIds, cycleStartDay }` sous la clé `apports`; GET renvoie `null` avant configuration. Les salaires sont partagés avec J11.
+  - GET /api/apports/summary?deduct=true|false (défaut `false`) renvoie `{ month, status, ratio, averageMonths, totalCents, due, paid, remaining, surplus, leftover, detail, nextCycle? }`, validé par `apportsSummarySchema` de `shared/src/apports.ts`. Les erreurs sont `VALIDATION` (400), `NOT_FOUND` (404), `ACTUAL_UNAVAILABLE` (503).
 
 ## Types
 ```ts
@@ -53,12 +55,13 @@ interface ActualClient {
   listCategories(): Promise<Category[]>;
   listPayees(): Promise<Payee[]>;
   listTransactions(range: { start: string; end: string }): Promise<RawTransaction[]>;
+  getAccountBalance(accountId: string, cutoff?: string): Promise<number>;
   sync(): Promise<void>;
   runBankSync?(): Promise<{ added: number }>;
   close(): Promise<void>;
 }
 ```
-`runBankSync` est la seule action bancaire autorisée à J12, uniquement avec `BANK_SYNC_ENABLED=true`; le défaut est `false`. L'adaptateur compte les éléments de `newTransactions` validés par Zod. Aucune autre methode d'ecriture avant J13. Les tags sont extraits des notes par le code, jamais par le client.
+`getAccountBalance` est autorisée à J14 comme lecture seule; `cutoff` est le dernier jour inclus en fuseau Europe/Paris et le résultat est en centimes. Le SDK 26.12.0 expose `getAccountBalance(id, cutoff?: Date): Promise<number>`. `runBankSync` est la seule action bancaire autorisée à J12, uniquement avec `BANK_SYNC_ENABLED=true`; le défaut est `false`. L'adaptateur compte les éléments de `newTransactions` validés par Zod. Aucune autre méthode d'écriture avant J13. Les tags sont extraits des notes par le code, jamais par le client.
 
 ## LlmClient
 ```ts

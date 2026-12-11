@@ -13,6 +13,22 @@ export interface ActualFixture {
 }
 
 export function createActualFixture(): ActualFixture {
+  const parisDate = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Paris',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const [currentYear, currentMonth] = parisDate
+    .slice(0, 7)
+    .split('-')
+    .map(Number);
+  const monthDate = (offset: number, day: number) => {
+    const date = new Date(
+      Date.UTC(currentYear, currentMonth - 1 + offset, day),
+    );
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  };
   const split: RawTransaction = {
     id: 'demo-split',
     date: '2024-12-31',
@@ -64,7 +80,10 @@ export function createActualFixture(): ActualFixture {
     ],
     categories: [
       { id: 'demo-groceries', name: 'Courses', groupName: 'Quotidien' },
+      { id: 'demo-rent', name: 'Loyer', groupName: 'Logement' },
       { id: 'demo-leisure', name: 'Loisirs', groupName: 'Quotidien' },
+      { id: 'demo-income-a', name: 'Income Lucas', groupName: 'Income' },
+      { id: 'demo-income-b', name: 'Income Mathilde', groupName: 'Income' },
     ],
     payees: [{ id: 'demo-shop', name: 'Commerce fictif' }],
     transactions: [
@@ -87,6 +106,44 @@ export function createActualFixture(): ActualFixture {
         payeeId: 'demo-shop',
         notes:
           'Remboursement fictif #commun https://example.com/#exclu mot#exclu',
+      },
+      ...[-3, -2, -1].flatMap((offset) => [
+        {
+          id: `demo-month-${offset}-rent`,
+          date: monthDate(offset, 3),
+          amountCents: -90000,
+          accountId: 'demo-joint',
+          categoryId: 'demo-rent',
+          payeeId: 'demo-shop',
+          notes: 'Loyer fictif',
+        },
+        {
+          id: `demo-month-${offset}-food`,
+          date: monthDate(offset, 12),
+          amountCents: -60000,
+          accountId: 'demo-joint',
+          categoryId: 'demo-leisure',
+          payeeId: 'demo-shop',
+          notes: 'Courses fictives',
+        },
+      ]),
+      {
+        id: 'demo-apport-a',
+        date: monthDate(-1, 20),
+        amountCents: 120000,
+        accountId: 'demo-joint',
+        categoryId: 'demo-income-a',
+        payeeId: null,
+        notes: 'Apport fictif',
+      },
+      {
+        id: 'demo-apport-b',
+        date: monthDate(-1, 20),
+        amountCents: 60000,
+        accountId: 'demo-joint',
+        categoryId: 'demo-income-b',
+        payeeId: null,
+        notes: 'Apport fictif',
       },
     ],
   };

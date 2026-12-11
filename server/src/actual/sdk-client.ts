@@ -4,6 +4,7 @@ import { suppressActualBankSyncErrors } from './bank-sync-log-isolation.ts';
 import {
   downloadBudget,
   getAccounts,
+  getAccountBalance,
   getCategories,
   getCategoryGroups,
   getPayees,
@@ -95,6 +96,33 @@ function mapTransaction(
   };
 }
 
+function parisDayEnd(value: string) {
+  const [year, month, day] = value.split('-').map(Number);
+  const nextUtcMidnight = Date.UTC(year, month - 1, day + 1);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Paris',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(nextUtcMidnight));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((item) => item.type === type)?.value);
+  const parisAsUtc = Date.UTC(
+    part('year'),
+    part('month') - 1,
+    part('day'),
+    part('hour'),
+    part('minute'),
+    part('second'),
+  );
+  const offset = parisAsUtc - nextUtcMidnight;
+  return new Date(nextUtcMidnight - offset - 1);
+}
+
 export class SdkActualClient implements ActualClient {
   private opened = false;
   private readonly config: z.infer<typeof configSchema>;
@@ -149,11 +177,23 @@ export class SdkActualClient implements ActualClient {
     return transactions;
   }
 
+  async getAccountBalance(accountId: string, cutoff?: string) {
+    const parsedAccountId = identifierSchema.parse(accountId);
+    const parsedCutoff =
+      cutoff === undefined ? undefined : isoDateSchema.parse(cutoff);
+    return amountCentsSchema.parse(
+      await getAccountBalance(
+        parsedAccountId as Parameters<typeof getAccountBalance>[0],
+        parsedCutoff ? parisDayEnd(parsedCutoff) : undefined,
+      ),
+    );
+  }
+
   async runBankSync() {
     await this.openAndSync();
-    const invokeBankSync = runBankSync as unknown as (
-      args?: { accountId?: string },
-    ) => Promise<unknown>;
+    const invokeBankSync = runBankSync as unknown as (args?: {
+      accountId?: string;
+    }) => Promise<unknown>;
     const result = sdkBankSyncResultSchema.parse(
       await suppressActualBankSyncErrors(() => invokeBankSync()),
     );

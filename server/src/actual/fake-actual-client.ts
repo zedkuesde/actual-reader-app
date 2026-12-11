@@ -24,6 +24,21 @@ export class FakeActualClient implements ActualClient {
     );
   }
 
+  async getAccountBalance(accountId: string, cutoff?: string) {
+    return this.fixture.transactions
+      .flatMap((transaction) =>
+        transaction.subtransactions?.length
+          ? transaction.subtransactions
+          : [transaction],
+      )
+      .filter(
+        (transaction) =>
+          transaction.accountId === accountId &&
+          (!cutoff || transaction.date <= cutoff),
+      )
+      .reduce((balance, transaction) => balance + transaction.amountCents, 0);
+  }
+
   async sync() {}
 
   async runBankSync() {
