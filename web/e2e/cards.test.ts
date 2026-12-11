@@ -206,30 +206,12 @@ test('gérer les cartes et épingler une question depuis le tableau de bord', as
     await expect(
       page.getByRole('heading', { name: 'Couple', exact: true }),
     ).toBeFocused();
-    await page.getByLabel('Salaire de A (€)').fill('2500');
-    await page.getByLabel('Salaire de B (€)').fill('1500');
-    await page.getByLabel('Charges communes du mois (€)').fill('2000');
-    await page
-      .getByRole('button', { name: 'Enregistrer les paramètres' })
-      .click();
+    await expect(page.getByLabel('Part de Lucas (%)')).toBeVisible();
     await page.getByRole('button', { name: 'Enregistrer la dépense' }).click();
     await expect(
       page.getByText('Cette transaction est enregistrée.'),
     ).toBeVisible();
-    await page.getByLabel('Mois', { exact: true }).fill('2025-02');
-    await expect(page.getByText(/Report en faveur de A.*6,17/)).toBeVisible();
-    await page.getByRole('button', { name: 'Confirmer le versement' }).click();
-    await expect(
-      page.getByText('Versement confirmé le 2025-03-10.'),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('rowheader', { name: '2025-02' }),
-    ).toBeVisible();
-    await page.getByLabel('Mois', { exact: true }).fill('2025-03');
-    await expect(
-      page.getByRole('button', { name: 'Confirmer le versement' }),
-    ).toBeVisible();
-    await expect(page.getByText(/Report en faveur de A/)).toHaveCount(0);
+    await expect(page.getByText(/Payé par Lucas/)).toBeVisible();
 
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(

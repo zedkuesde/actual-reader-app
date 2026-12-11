@@ -656,7 +656,7 @@ function CardEditor({ card, onSave, onPin, onClose }: EditorProps) {
         </Suspense>
         {catalogError && (
           <p className="error" role="alert">
-            Les suggestions d’Actual sont indisponibles.{' '}
+            Aucune catégorie chargée.{' '}
             <button
               type="button"
               onClick={() => setCatalogAttempt((current) => current + 1)}
@@ -664,6 +664,9 @@ function CardEditor({ card, onSave, onPin, onClose }: EditorProps) {
               Réessayer
             </button>
           </p>
+        )}
+        {catalog && catalog.category.length === 0 && (
+          <p role="status">Aucune catégorie chargée.</p>
         )}
         <label>
           Type de carte
@@ -1081,6 +1084,13 @@ function App() {
                         <p className="period">
                           {periodLabel(card.spec.period)}
                         </p>
+                        {card.spec.direction !== 'all' && (
+                          <p className="period">
+                            {card.spec.direction === 'in'
+                              ? 'Entrées'
+                              : 'Sorties'}
+                          </p>
+                        )}
                       </div>
                       <div className="actions">
                         <button
