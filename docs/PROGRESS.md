@@ -20,7 +20,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J12 | Synchro bancaire auto | Fusionne dans dev | #15 | 2026-12-06 | CI GitHub verte; validation humaine à faire. |
 | J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
 | J14 | Apports du couple | Fusionne dans dev | #21 | 2026-12-11 | CI GitHub verte; fusion squash prévue après validation de cette mise à jour. |
-| J15 | Correctifs après test réel | En cours | - | 2026-12-11 | Branche `feat/j15-correctifs` depuis `dev`; référence: 21 fichiers de test, 82 tests réussis. |
+| J15 | Correctifs après test réel | PR ouverte | #22 | 2026-12-11 | Branche `feat/j15-correctifs`; contrôles locaux réussis, CI GitHub en cours. |
 
 ## J15 - Correctifs après test réel
 
