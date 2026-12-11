@@ -19,6 +19,21 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J11 | Fonctions couple | Fusionne dans dev | #14 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J12 | Synchro bancaire auto | Fusionne dans dev | #15 | 2026-12-06 | CI GitHub verte; validation humaine à faire. |
 | J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
+| J14 | Apports du couple | Fusionne dans dev | #21 | 2026-12-11 | CI GitHub verte; fusion squash prévue après validation de cette mise à jour. |
+
+## J14 - Apports du couple
+
+- [x] [AUTO] Contrats Zod, calculs BigInt et tests purs (ratio, moyennes, cycle, apports, surplus, solde).
+- [x] [AUTO] Lecture de solde Actual autorisée explicitement et couverte par le test statique read-only.
+- [x] [AUTO] Paramètres persistants et routes `/api/apports/*` protégées, validées et testées.
+- [x] [AUTO] Section Apports en tête de Couple, détail, déduction, paramètres et parcours DEMO.
+- [x] [AUTO] Couverture ≥80 % sur `shared/`, `server/src/query/`, `server/src/couple/` et `server/src/apports/`; lint, types, tests, build, e2e et Docker réussis.
+- [x] [AUTO] Documentation des règles et validations humaines J14.
+- [ ] [HUMAIN] Comparer la moyenne par catégorie avec Actual sur les trois derniers mois.
+- [ ] [HUMAIN] Vérifier les virements Income Lucas/Mathilde sur le compte commun réel.
+- [ ] [HUMAIN] Vérifier le reste avec le solde réel avant et après un virement.
+- [ ] [HUMAIN] Valider le ratio, l’arrondi et la répartition avec Mathilde.
+- [ ] [HUMAIN] Valider le jour de début du cycle sur un mois complet.
 
 ## J1 - Squelette, CI et Docker
 
@@ -153,6 +168,11 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J10   | Vérifier l'ergonomie du panneau de transactions sur mobile et bureau.     | Non  |
 | J11   | Valider la règle de répartition avec Mathilde.                            | Non  |
 | J12   | Activer `BANK_SYNC_ENABLED=true` sur le VPS, synchroniser et vérifier les transactions dans Actual. | Non  |
+| J14   | Comparer la moyenne par catégorie avec Actual sur les trois derniers mois. | Non  |
+| J14   | Vérifier les virements Income Lucas/Mathilde sur le compte commun réel. | Non  |
+| J14   | Vérifier le reste avec le solde réel avant et après un virement. | Non  |
+| J14   | Valider le ratio, l’arrondi et la répartition avec Mathilde. | Non  |
+| J14   | Valider le jour de début du cycle sur un mois complet. | Non  |
 
 ## Decisions
 
@@ -188,6 +208,9 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - J11 reporte uniquement les dépenses antérieures au premier jour du mois, dans l'ordre des mois confirmés. Un montant final négatif indique un crédit. L'API bloque la confirmation des mois futurs et renvoie le même résultat si le mois est déjà confirmé.
 - J11 associe une seule dépense à chaque débit Actual, enfant de fractionnement compris. Une créance envers un tiers est suivie jusqu'à réception et reste hors des reports du couple.
 - J12 désactive `BANK_SYNC_ENABLED` par défaut; l'humain active la synchro bancaire après validation du consentement.
+- J14 partage les salaires par la configuration `apports`; la vue J11 conserve charges et règle et lit les salaires partagés.
+- J14 interprète le jour de cutoff du solde dans `Europe/Paris`; les débits du mois courant sont ajoutés pour reconstruire le reste antérieur.
+- J14 moyenne les mois civils complets précédents contenant des transactions du compte commun; les remboursements réduisent le net de leur catégorie.
 
 ## Points ouverts
 

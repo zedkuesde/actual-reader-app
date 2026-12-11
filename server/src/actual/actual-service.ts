@@ -92,9 +92,18 @@ export class ActualService {
     (client, range: DateRange) => client.listTransactions(range),
     ({ start, end }) => `${start}/${end}`,
   );
+  private readonly readAccountBalance = this.cachedRead(
+    (client, accountId: string, cutoff?: string) =>
+      client.getAccountBalance(accountId, cutoff),
+    (accountId, cutoff) => `${accountId}/${cutoff ?? ''}`,
+  );
 
   async listTransactions(range: DateRange) {
     return this.readTransactions(dateRangeSchema.parse(range));
+  }
+
+  getAccountBalance(accountId: string, cutoff: string) {
+    return this.readAccountBalance(accountId, cutoff);
   }
 
   runBankSync() {

@@ -94,7 +94,10 @@ test('metadata in demo uses fixtures and counts each normalized tag once per tra
     ]);
     expect(categories.json()).toEqual([
       { id: 'demo-groceries', name: 'Courses', groupName: 'Quotidien' },
+      { id: 'demo-rent', name: 'Loyer', groupName: 'Logement' },
       { id: 'demo-leisure', name: 'Loisirs', groupName: 'Quotidien' },
+      { id: 'demo-income-a', name: 'Income Lucas', groupName: 'Income' },
+      { id: 'demo-income-b', name: 'Income Mathilde', groupName: 'Income' },
     ]);
     expect(payees.json()).toEqual([
       { id: 'demo-shop', name: 'Commerce fictif' },

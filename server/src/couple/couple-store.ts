@@ -8,6 +8,7 @@ import {
   previewContribution,
   sharedExpenseSchema,
 } from '../../../shared/src/couple.ts';
+import { apportsSettingsSchema } from '../../../shared/src/apports.ts';
 import type {
   CoupleSettings,
   SharedExpenseInput,
@@ -52,6 +53,12 @@ export function coupleStore(db: Database.Database, now: () => Date) {
   const settings = db.prepare(
     "SELECT value FROM settings WHERE key = 'couple'",
   );
+  const apportsSettings = db.prepare(
+    "SELECT value FROM settings WHERE key = 'apports'",
+  );
+  const saveApports = db.prepare(
+    "INSERT INTO settings (key, value) VALUES ('apports', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+  );
   const upsert = db.prepare(`
     INSERT INTO settings (key, value) VALUES ('couple', ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value
@@ -85,9 +92,20 @@ export function coupleStore(db: Database.Database, now: () => Date) {
 
   function getSettings() {
     const row = settings.get();
-    return row === undefined
-      ? null
-      : coupleSettingsSchema.parse(JSON.parse(valueSchema.parse(row).value));
+    if (row === undefined) return null;
+    const apportsRow = apportsSettings.get();
+    const saved = coupleSettingsSchema.parse(
+      JSON.parse(valueSchema.parse(row).value),
+    );
+    if (apportsRow === undefined) return saved;
+    const sharedSalaries = apportsSettingsSchema.parse(
+      JSON.parse(valueSchema.parse(apportsRow).value),
+    );
+    return coupleSettingsSchema.parse({
+      ...saved,
+      salaryACents: sharedSalaries.salaryACents,
+      salaryBCents: sharedSalaries.salaryBCents,
+    });
   }
 
   function history() {
@@ -153,6 +171,19 @@ export function coupleStore(db: Database.Database, now: () => Date) {
     getSettings,
     setSettings(input: CoupleSettings) {
       upsert.run(JSON.stringify(input));
+      const current = apportsSettings.get();
+      if (current !== undefined) {
+        const shared = apportsSettingsSchema.parse(
+          JSON.parse(valueSchema.parse(current).value),
+        );
+        saveApports.run(
+          JSON.stringify({
+            ...shared,
+            salaryACents: input.salaryACents,
+            salaryBCents: input.salaryBCents,
+          }),
+        );
+      }
       return getSettings();
     },
     expenses: () => expenses.all().map(readExpense),

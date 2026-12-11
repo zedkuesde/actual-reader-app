@@ -22,6 +22,7 @@ import type { LlmClientFactory } from './llm/client.ts';
 import { registerPromptRoutes } from './llm/prompt-routes.ts';
 import { registerAskRoutes } from './llm/ask-routes.ts';
 import { registerCoupleRoutes } from './couple/couple-routes.ts';
+import { registerApportsRoutes } from './apports/apports-routes.ts';
 import { SyncScheduler, syncStatus } from './sync/sync-service.ts';
 
 const bankSyncEnabledSchema = z.enum(['true', 'false']).default('false');
@@ -68,9 +69,8 @@ export async function buildApp({
     webRoot: serveWeb ? webRoot : undefined,
   });
   const actual = new ActualService(makeActualClient);
-  const bankSyncEnabled = bankSyncEnabledSchema.parse(
-    process.env.BANK_SYNC_ENABLED,
-  ) === 'true';
+  const bankSyncEnabled =
+    bankSyncEnabledSchema.parse(process.env.BANK_SYNC_ENABLED) === 'true';
   const scheduler = new SyncScheduler(db, actual, now, bankSyncEnabled);
   scheduler.start();
   app.get('/healthz', async () => ({ status: 'ok' }));
@@ -99,6 +99,7 @@ export async function buildApp({
   registerQueryRoutes(app, actual, now);
   registerCardRoutes(app, db, now, demo);
   registerCoupleRoutes(app, db, actual, now);
+  registerApportsRoutes(app, db, actual, now);
   const createLlm = makeLlmClient ?? (() => makeDefaultLlmClient(demo));
   registerPromptRoutes(app, actual, createLlm);
   registerAskRoutes(app, actual, createLlm, now);

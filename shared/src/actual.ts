@@ -52,6 +52,7 @@ export interface ActualClient {
     start: string;
     end: string;
   }): Promise<RawTransaction[]>;
+  getAccountBalance(accountId: string, cutoff?: string): Promise<number>;
   sync(): Promise<void>;
   runBankSync?(): Promise<{ added: number }>;
   close(): Promise<void>;
