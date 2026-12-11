@@ -19,7 +19,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J11 | Fonctions couple | Fusionne dans dev | #14 | 2026-12-06 | Contrôles locaux et CI GitHub réussis. |
 | J12 | Synchro bancaire auto | Fusionne dans dev | #15 | 2026-12-06 | CI GitHub verte; validation humaine à faire. |
 | J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
-| J14 | Apports du couple | PR ouverte | #21 | 2026-12-11 | Validations locales réussies; CI GitHub en attente. |
+| J14 | Apports du couple | Fusionne dans dev | #21 | 2026-12-11 | CI GitHub verte; fusion squash prévue après validation de cette mise à jour. |
 
 ## J14 - Apports du couple
 
