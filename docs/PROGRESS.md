@@ -20,7 +20,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J12 | Synchro bancaire auto | Fusionne dans dev | #15 | 2026-12-06 | CI GitHub verte; validation humaine à faire. |
 | J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
 | J14 | Apports du couple | Fusionne dans dev | #21 | 2026-12-11 | CI GitHub verte; fusion squash prévue après validation de cette mise à jour. |
-| J15 | Correctifs après test réel | PR ouverte | #22 | 2026-12-11 | Branche `feat/j15-correctifs`; contrôles locaux réussis, CI GitHub en cours. |
+| J15 | Correctifs après test réel | PR ouverte | #22 | 2026-12-11 | Contrôles locaux et CI GitHub réussis; en attente de fusion dans `dev`. |
 
 ## J15 - Correctifs après test réel
 
@@ -30,7 +30,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Périmètre facultatif `ACTUAL_ACCOUNT_IDS`, lectures concurrentes bornées, cache cinq minutes, journaux de durée et délai/reprise LLM bornés.
 - [x] [AUTO] `user:create` expose la cause précise d'échec sans révéler le mot de passe.
 - [x] [AUTO] Lint, typecheck, 90 tests avec couverture (97,71 % lignes), build, 4 e2e et build Docker réussis.
-- [ ] [AUTO] CI GitHub verte sur la PR vers `dev`.
+- [x] [AUTO] CI GitHub verte sur la PR vers `dev`.
 - [ ] [HUMAIN] Sur `/`, vérifier les catégories, entrées et sorties par catégorie avec les données réelles.
 - [ ] [HUMAIN] Mesurer la durée d'une question libre sur les données réelles.
 - [ ] [HUMAIN] Créer un utilisateur et confirmer les messages d'erreur attendus.
