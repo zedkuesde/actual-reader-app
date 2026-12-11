@@ -20,6 +20,20 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J12 | Synchro bancaire auto | Fusionne dans dev | #15 | 2026-12-06 | CI GitHub verte; validation humaine à faire. |
 | J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
 | J14 | Apports du couple | Fusionne dans dev | #21 | 2026-12-11 | CI GitHub verte; fusion squash prévue après validation de cette mise à jour. |
+| J15 | Correctifs après test réel | En cours | - | 2026-12-11 | Branche `feat/j15-correctifs` depuis `dev`; référence: 21 fichiers de test, 82 tests réussis. |
+
+## J15 - Correctifs après test réel
+
+- [x] [AUTO] Couple unifié sur les paramètres Apports, prénoms dynamiques et lien de suivi des dépenses; parcours Playwright et docs à jour.
+- [x] [AUTO] SDK Actual: catalogues complets sans filtres implicites, catégories dédupliquées et groupées; tests SDK synthétiques.
+- [x] [AUTO] `direction` rétrocompatible et identique dans cartes et listes; alias des prénoms vers les catégories d'apport sans transmettre les prénoms au LLM.
+- [x] [AUTO] Périmètre facultatif `ACTUAL_ACCOUNT_IDS`, lectures concurrentes bornées, cache cinq minutes, journaux de durée et délai/reprise LLM bornés.
+- [x] [AUTO] `user:create` expose la cause précise d'échec sans révéler le mot de passe.
+- [x] [AUTO] Lint, typecheck, 90 tests avec couverture (97,71 % lignes), build, 4 e2e et build Docker réussis.
+- [ ] [AUTO] CI GitHub verte sur la PR vers `dev`.
+- [ ] [HUMAIN] Sur `/`, vérifier les catégories, entrées et sorties par catégorie avec les données réelles.
+- [ ] [HUMAIN] Mesurer la durée d'une question libre sur les données réelles.
+- [ ] [HUMAIN] Créer un utilisateur et confirmer les messages d'erreur attendus.
 
 ## J14 - Apports du couple
 
@@ -173,6 +187,9 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J14   | Vérifier le reste avec le solde réel avant et après un virement. | Non  |
 | J14   | Valider le ratio, l’arrondi et la répartition avec Mathilde. | Non  |
 | J14   | Valider le jour de début du cycle sur un mois complet. | Non  |
+| J15   | Vérifier sur `/` que les catégories et les entrées/sorties par catégorie correspondent au budget réel. | Non  |
+| J15   | Mesurer la durée d'une question libre sur les données réelles. | Non  |
+| J15   | Créer un utilisateur et vérifier les messages des cas d'échec. | Non  |
 
 ## Decisions
 
@@ -211,6 +228,10 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - J14 partage les salaires par la configuration `apports`; la vue J11 conserve charges et règle et lit les salaires partagés.
 - J14 interprète le jour de cutoff du solde dans `Europe/Paris`; les débits du mois courant sont ajoutés pour reconstruire le reste antérieur.
 - J14 moyenne les mois civils complets précédents contenant des transactions du compte commun; les remboursements réduisent le net de leur catégorie.
+- J15 retire la contribution mensuelle J11 de l'interface Couple; les paramètres et salaires affichés proviennent uniquement de la configuration Apports, sans supprimer les endpoints J11.
+- J15 conserve les catégories masquées et imbrique les groupes du SDK; `ACTUAL_ACCOUNT_IDS` vide garde le comportement existant, non vide limite les comptes autorisés.
+- J15 traite les montants nuls comme ni entrée ni sortie; les anciennes QuerySpec sans direction restent en `all`.
+- J15 synchronise Actual une fois par fenêtre de cinq minutes, invalide les lectures mises en cache après une synchronisation, et borne à quatre les lectures simultanées par compte.
 
 ## Points ouverts
 

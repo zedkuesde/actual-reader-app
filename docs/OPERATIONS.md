@@ -36,6 +36,13 @@ avec `openssl rand -hex 32`. Les fichiers d'environnement ne sont pas
 chargés comme scripts Shell. Une fois le service démarré, créer les deux
 comptes :
 
+`ACTUAL_ACCOUNT_IDS` est facultatif; s'il est renseigné, saisir les identifiants
+de comptes Actual séparés par des virgules pour borner les comptes et les
+transactions visibles dans l'application. `LLM_TIMEOUT_MS` règle le délai des
+appels au modèle en millisecondes (défaut : 30000). Les lectures Actual sont
+mises en cache cinq minutes. Les journaux de durée indiquent les temps de
+lecture Actual, d'appel LLM et de requête sans données financières.
+
 ```bash
 reader_env=/opt/actual-reader/deploy/.env
 sudo APP_ENV_FILE="$reader_env" docker compose --env-file "$reader_env" \
