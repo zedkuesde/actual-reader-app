@@ -25,7 +25,7 @@ const secretSchema = z.string().regex(/^[0-9a-f]{64}$/i);
 const hostSchema = z.string().regex(/^[A-Za-z0-9.:[\]-]+$/);
 const originSchema = z.url({ protocol: /^https?$/ });
 const statusErrorSchema = z.object({ statusCode: z.int().optional() });
-const userNameSchema = z
+export const userNameSchema = z
   .string()
   .max(128)
   .transform((name) => name.trim().normalize('NFKC').toLowerCase())

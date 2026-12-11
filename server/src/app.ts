@@ -61,6 +61,23 @@ export async function buildApp({
         : false,
   });
   if (onRoute) app.addHook('onRoute', onRoute);
+  app.addHook('onResponse', async (request, reply) => {
+    const route = request.routeOptions.url;
+    if (
+      route === '/api/query' ||
+      route === '/api/transactions' ||
+      route === '/api/ask' ||
+      route === '/api/prompt/compile'
+    ) {
+      console.info(
+        JSON.stringify({
+          event: 'query_request',
+          route,
+          durationMs: Math.round(reply.elapsedTime),
+        }),
+      );
+    }
+  });
   const secret = resolveSessionSecret(sessionSecret);
   const db = database ?? openAppDatabase(databaseFile);
   installAuth(app, db, secret, {
@@ -102,7 +119,7 @@ export async function buildApp({
   registerApportsRoutes(app, db, actual, now);
   const createLlm = makeLlmClient ?? (() => makeDefaultLlmClient(demo));
   registerPromptRoutes(app, actual, createLlm);
-  registerAskRoutes(app, actual, createLlm, now);
+  registerAskRoutes(app, actual, createLlm, now, db);
   app.addHook('onClose', async () => {
     try {
       await scheduler.stop();

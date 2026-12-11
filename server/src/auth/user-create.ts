@@ -2,7 +2,32 @@ import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { stdin, stdout, stderr } from 'node:process';
 import { defaultDatabaseFile, openAppDatabase } from '../cards/card-routes.ts';
-import { createUser } from './auth.ts';
+import { createUser, userNameSchema } from './auth.ts';
+
+export const userCreateMessages = {
+  invalidName:
+    'Nom invalide : utilisez entre 1 et 64 caractères sans caractères de contrôle.',
+  shortPassword: 'Mot de passe trop court : 12 caractères minimum.',
+  usedName: 'Ce nom est déjà utilisé. Choisissez un autre nom.',
+  database: 'Base de données inaccessible. Vérifiez son chemin et ses droits.',
+} as const;
+
+export function userCreateValidationMessage(name: string, password: string) {
+  if (!userNameSchema.safeParse(name).success)
+    return userCreateMessages.invalidName;
+  if ([...password].length < 12) return userCreateMessages.shortPassword;
+  return undefined;
+}
+
+export function userCreateFailureMessage(error: unknown) {
+  if (
+    error instanceof Error &&
+    'code' in error &&
+    error.code === 'SQLITE_CONSTRAINT_UNIQUE'
+  )
+    return userCreateMessages.usedName;
+  return userCreateMessages.database;
+}
 
 async function question(label: string, hidden = false) {
   const silent = new Writable({
@@ -42,6 +67,12 @@ async function main() {
     process.exitCode = 1;
     return;
   }
+  const validationMessage = userCreateValidationMessage(name, password);
+  if (validationMessage) {
+    stderr.write(validationMessage + '\n');
+    process.exitCode = 1;
+    return;
+  }
 
   const db = openAppDatabase(defaultDatabaseFile());
   try {
@@ -55,10 +86,8 @@ async function main() {
 if (import.meta.main) {
   try {
     await main();
-  } catch {
-    stderr.write(
-      'Impossible de créer l’utilisateur. Vérifiez le nom, le mot de passe et la base.\n',
-    );
+  } catch (error) {
+    stderr.write(userCreateFailureMessage(error) + '\n');
     process.exitCode = 1;
   }
 }

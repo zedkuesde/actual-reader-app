@@ -2,9 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { z } from 'zod';
 import {
-  contributionResponseSchema,
   coupleSettingsSchema,
-  monthSchema,
   sharedExpenseInputSchema,
   sharedExpenseSchema,
   sharedExpensesSchema,
@@ -22,7 +20,10 @@ const entitiesSchema = z.array(z.object({ id: z.string(), name: z.string() }));
 function ApportsPanel({
   request,
   formatCents,
-}: Pick<CoupleProps, 'request' | 'formatCents'>) {
+  onNames,
+}: Pick<CoupleProps, 'request' | 'formatCents'> & {
+  onNames: (names: { nameA: string; nameB: string }) => void;
+}) {
   const [settings, setSettings] = useState<ApportsSettings | null>();
   const [legacySettings, setLegacySettings] = useState<CoupleSettings | null>();
   const [summary, setSummary] =
@@ -61,6 +62,10 @@ function ApportsPanel({
       .then(async ([saved, legacy, nextAccounts, nextCategories]) => {
         if (signal.aborted) return;
         setSettings(saved);
+        onNames({
+          nameA: saved?.nameA ?? 'Lucas',
+          nameB: saved?.nameB ?? 'Mathilde',
+        });
         setLegacySettings(legacy);
         setAccounts(nextAccounts);
         setCategories(nextCategories);
@@ -143,40 +148,6 @@ function ApportsPanel({
             Réessayer
           </button>
         </p>
-      )}
-      {settings && (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save(new FormData(event.currentTarget));
-          }}
-        >
-          <label>
-            Salaire de {settings.nameA} (€)
-            <input
-              name="salaryA"
-              inputMode="decimal"
-              defaultValue={decimal(settings.salaryACents)}
-              required
-            />
-          </label>
-          <label>
-            Salaire de {settings.nameB} (€)
-            <input
-              name="salaryB"
-              inputMode="decimal"
-              defaultValue={decimal(settings.salaryBCents)}
-              required
-            />
-          </label>
-          <button
-            type="submit"
-            className="primary"
-            disabled={busy || summary?.averageMonths === 0}
-          >
-            {busy ? 'Calcul…' : 'Calculer'}
-          </button>
-        </form>
       )}
       {settings === undefined ? (
         <p role="status">Chargement des apports…</p>
@@ -308,7 +279,7 @@ function ApportsPanel({
         </p>
       )}
       <details>
-        <summary>Paramètres des apports</summary>
+        <summary>Paramètres du couple</summary>
         {settings !== undefined && (
           <form
             onSubmit={(event) => {
@@ -317,7 +288,7 @@ function ApportsPanel({
             }}
           >
             <label>
-              Prénom A
+              Prénom de la première personne
               <input
                 name="nameA"
                 defaultValue={settings?.nameA ?? 'Lucas'}
@@ -326,7 +297,7 @@ function ApportsPanel({
               />
             </label>
             <label>
-              Prénom B
+              Prénom de la deuxième personne
               <input
                 name="nameB"
                 defaultValue={settings?.nameB ?? 'Mathilde'}
@@ -334,28 +305,28 @@ function ApportsPanel({
                 maxLength={40}
               />
             </label>
-            {!settings && (
-              <>
-                <label>
-                  Salaire de Lucas (€)
-                  <input
-                    name="salaryA"
-                    inputMode="decimal"
-                    defaultValue={decimal(legacySettings?.salaryACents)}
-                    required
-                  />
-                </label>
-                <label>
-                  Salaire de Mathilde (€)
-                  <input
-                    name="salaryB"
-                    inputMode="decimal"
-                    defaultValue={decimal(legacySettings?.salaryBCents)}
-                    required
-                  />
-                </label>
-              </>
-            )}
+            <label>
+              Salaire de {settings?.nameA ?? 'Lucas'} (€)
+              <input
+                name="salaryA"
+                inputMode="decimal"
+                defaultValue={decimal(
+                  settings?.salaryACents ?? legacySettings?.salaryACents,
+                )}
+                required
+              />
+            </label>
+            <label>
+              Salaire de {settings?.nameB ?? 'Mathilde'} (€)
+              <input
+                name="salaryB"
+                inputMode="decimal"
+                defaultValue={decimal(
+                  settings?.salaryBCents ?? legacySettings?.salaryBCents,
+                )}
+                required
+              />
+            </label>
             <label>
               Compte commun
               <select
@@ -449,8 +420,6 @@ export type ExpenseTransaction = Pick<
   TransactionResponse['items'][number],
   'id' | 'date' | 'amountCents' | 'payee'
 >;
-type CoupleReply = z.infer<typeof contributionResponseSchema>;
-
 interface CoupleProps {
   transaction?: ExpenseTransaction;
   dashboard: () => void;
@@ -480,82 +449,20 @@ function decimal(cents: number | undefined) {
   return `${amount / 100n},${String(amount % 100n).padStart(2, '0')}`;
 }
 
-function SettingsForm({
-  saved,
-  salaryFallback,
-  busy,
-  onSave,
-}: {
-  saved: CoupleSettings | null;
-  salaryFallback: Pick<ApportsSettings, 'salaryACents' | 'salaryBCents'> | null;
-  busy: boolean;
-  onSave: (form: FormData) => void;
-}) {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSave(new FormData(event.currentTarget));
-      }}
-    >
-      <h2>Paramètres du couple</h2>
-      <label>
-        Salaire de A (€)
-        <input
-          name="salaryA"
-          inputMode="decimal"
-          defaultValue={decimal(
-            saved?.salaryACents ?? salaryFallback?.salaryACents,
-          )}
-          required
-        />
-      </label>
-      <label>
-        Salaire de B (€)
-        <input
-          name="salaryB"
-          inputMode="decimal"
-          defaultValue={decimal(
-            saved?.salaryBCents ?? salaryFallback?.salaryBCents,
-          )}
-          required
-        />
-      </label>
-      <label>
-        Charges communes du mois (€)
-        <input
-          name="charges"
-          inputMode="decimal"
-          defaultValue={decimal(saved?.chargesCents)}
-          required
-        />
-      </label>
-      <label>
-        Règle de répartition
-        <select name="rule" defaultValue={saved?.rule ?? 'prorata'}>
-          <option value="prorata">Prorata des salaires</option>
-          <option value="equal_leftover">Reste à vivre égal</option>
-        </select>
-      </label>
-      <button type="submit" className="primary" disabled={busy}>
-        Enregistrer les paramètres
-      </button>
-    </form>
-  );
-}
-
 function ExpenseForm({
   transaction,
   busy,
   request,
   formatCents,
   run,
+  names,
 }: {
   transaction: ExpenseTransaction;
   busy: boolean;
   request: CoupleProps['request'];
   formatCents: CoupleProps['formatCents'];
   run: (operation: () => Promise<unknown>) => void;
+  names: { nameA: string; nameB: string };
 }) {
   const [kind, setKind] = useState<'shared' | 'third_party'>('shared');
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -607,7 +514,7 @@ function ExpenseForm({
       {kind === 'shared' ? (
         <>
           <label>
-            Part de A (%)
+            Part de {names.nameA} (%)
             <input
               name="ratio"
               inputMode="decimal"
@@ -618,8 +525,8 @@ function ExpenseForm({
           <label>
             Payé par
             <select name="payer">
-              <option value="A">A</option>
-              <option value="B">B</option>
+              <option value="A">{names.nameA}</option>
+              <option value="B">{names.nameB}</option>
             </select>
           </label>
         </>
@@ -645,11 +552,13 @@ function ExpenseList({
   formatCents,
   markReceived,
   busy,
+  names,
 }: {
   expenses: SharedExpense[];
   formatCents: CoupleProps['formatCents'];
   markReceived: (transactionId: string) => void;
   busy: boolean;
+  names: { nameA: string; nameB: string };
 }) {
   const shared = expenses.filter((item) => item.kind === 'shared');
   const claims = expenses.filter((item) => item.kind === 'third_party');
@@ -660,8 +569,9 @@ function ExpenseList({
       <ul>
         {shared.map((item) => (
           <li key={item.transactionId}>
-            {item.date} · {formatCents(item.amountCents)} · Part de A{' '}
-            {decimal(item.shareRatio)} % · Payé par {item.payer} ·{' '}
+            {item.date} · {formatCents(item.amountCents)} · Part de{' '}
+            {names.nameA} {decimal(item.shareRatio)} % · Payé par{' '}
+            {item.payer === 'A' ? names.nameA : names.nameB} ·{' '}
             {item.settledAt ? 'Report appliqué' : 'Report à venir'}
             {item.note && ` · ${item.note}`}
           </li>
@@ -691,96 +601,6 @@ function ExpenseList({
   );
 }
 
-function Contributions({
-  data,
-  month,
-  changeMonth,
-  busy,
-  loading,
-  confirm,
-  formatCents,
-}: {
-  data: CoupleReply;
-  month: string;
-  changeMonth: (month: string) => void;
-  busy: boolean;
-  loading: boolean;
-  confirm: () => void;
-  formatCents: CoupleProps['formatCents'];
-}) {
-  const item = data.contribution;
-  return (
-    <section className="preview">
-      <h2>Contribution mensuelle</h2>
-      <label>
-        Mois
-        <input
-          type="month"
-          value={month}
-          onChange={(event) => changeMonth(event.target.value)}
-        />
-      </label>
-      {loading ? (
-        <p role="status">Chargement de la contribution…</p>
-      ) : item ? (
-        <>
-          <p>Charges communes · {formatCents(item.settings.chargesCents)}</p>
-          <p>
-            A · {formatCents(item.contributionACents)} · B ·{' '}
-            {formatCents(item.contributionBCents)}
-          </p>
-          {item.transferToACents !== 0 && (
-            <p>
-              Report en faveur de {item.transferToACents > 0 ? 'A' : 'B'} ·{' '}
-              {formatCents(Math.abs(item.transferToACents))}
-            </p>
-          )}
-          {item.confirmedAt && (
-            <p>Versement confirmé le {item.confirmedAt.slice(0, 10)}.</p>
-          )}
-          {data.canConfirm && (
-            <button
-              type="button"
-              className="primary"
-              disabled={busy}
-              onClick={confirm}
-            >
-              Confirmer le versement
-            </button>
-          )}
-        </>
-      ) : (
-        <p>Enregistrez les paramètres pour afficher la contribution.</p>
-      )}
-      <h2>Historique des versements</h2>
-      {data.history.length ? (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Mois</th>
-                <th>A</th>
-                <th>B</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.history.map((entry) => (
-                <tr key={entry.month}>
-                  <th scope="row">{entry.month}</th>
-                  <td>{formatCents(entry.contributionACents)}</td>
-                  <td>{formatCents(entry.contributionBCents)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p>Aucun versement confirmé.</p>
-      )}
-    </section>
-  );
-}
-
 export function Couple({
   transaction,
   dashboard,
@@ -788,20 +608,8 @@ export function Couple({
   request,
 }: CoupleProps) {
   const title = useRef<HTMLHeadingElement>(null);
-  const [month, setMonth] = useState(() =>
-    new Intl.DateTimeFormat('sv-SE', {
-      timeZone: 'Europe/Paris',
-      year: 'numeric',
-      month: '2-digit',
-    }).format(new Date()),
-  );
-  const [settings, setSettings] = useState<CoupleSettings | null>();
-  const [salaryFallback, setSalaryFallback] = useState<Pick<
-    ApportsSettings,
-    'salaryACents' | 'salaryBCents'
-  > | null>(null);
+  const [names, setNames] = useState({ nameA: 'Lucas', nameB: 'Mathilde' });
   const [expenses, setExpenses] = useState<SharedExpense[]>();
-  const [reply, setReply] = useState<{ month: string; data: CoupleReply }>();
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -822,55 +630,22 @@ export function Couple({
     const controller = new AbortController();
     const { signal } = controller;
     setError(undefined);
-    void Promise.all([
-      request(
-        '/api/couple/settings',
-        'GET',
-        coupleSettingsSchema.nullable(),
-        undefined,
-        signal,
-      ),
-      request(
-        '/api/apports/settings',
-        'GET',
-        apportsSettingsSchema.nullable(),
-        undefined,
-        signal,
-      ),
-      request(
-        '/api/couple/shared-expenses',
-        'GET',
-        sharedExpensesSchema,
-        undefined,
-        signal,
-      ),
-      request(
-        `/api/couple/contribution?month=${encodeURIComponent(month)}`,
-        'GET',
-        contributionResponseSchema,
-        undefined,
-        signal,
-      ),
-    ])
-      .then(([nextSettings, apports, nextExpenses, data]) => {
+    void request(
+      '/api/couple/shared-expenses',
+      'GET',
+      sharedExpensesSchema,
+      undefined,
+      signal,
+    )
+      .then((nextExpenses) => {
         if (signal.aborted) return;
-        setSettings(nextSettings);
-        setSalaryFallback(
-          apports
-            ? {
-                salaryACents: apports.salaryACents,
-                salaryBCents: apports.salaryBCents,
-              }
-            : null,
-        );
         setExpenses(nextExpenses);
-        setReply({ month, data });
       })
       .catch((failure: unknown) => {
         if (!signal.aborted) report(failure);
       });
     return () => controller.abort();
-  }, [request, month, attempt]);
+  }, [request, attempt]);
 
   async function run(operation: () => Promise<unknown>) {
     if (busy) return;
@@ -886,27 +661,6 @@ export function Couple({
     }
   }
 
-  function saveSettings(form: FormData) {
-    void run(async () => {
-      const parsed = coupleSettingsSchema.safeParse({
-        salaryACents: exactCents(form.get('salaryA')),
-        salaryBCents: exactCents(form.get('salaryB')),
-        chargesCents: exactCents(form.get('charges')),
-        rule: form.get('rule'),
-      });
-      if (!parsed.success)
-        throw new Error(
-          'Vérifiez les salaires, les charges et la règle choisis.',
-        );
-      await request(
-        '/api/couple/settings',
-        'PUT',
-        coupleSettingsSchema,
-        parsed.data,
-      );
-    });
-  }
-
   return (
     <section className="editor">
       <h1 ref={title} tabIndex={-1}>
@@ -920,42 +674,11 @@ export function Couple({
           </button>
         </div>
       )}
-      <ApportsPanel request={request} formatCents={formatCents} />
-      {settings !== undefined && (
-        <SettingsForm
-          saved={settings}
-          salaryFallback={salaryFallback}
-          busy={busy}
-          onSave={saveSettings}
-        />
-      )}
-      {reply && (
-        <Contributions
-          data={reply.data}
-          month={month}
-          changeMonth={(value) => {
-            if (monthSchema.safeParse(value).success) setMonth(value);
-          }}
-          busy={busy}
-          loading={reply.month !== month}
-          formatCents={formatCents}
-          confirm={() => {
-            void run(() =>
-              request(
-                '/api/couple/contribution/confirm',
-                'POST',
-                contributionResponseSchema,
-                { month },
-              ),
-            );
-          }}
-        />
-      )}
-      {!reply && !error && (
-        <p className="loading" role="status">
-          Chargement du couple…
-        </p>
-      )}
+      <ApportsPanel
+        request={request}
+        formatCents={formatCents}
+        onNames={setNames}
+      />
       <section className="preview">
         <h2>Ajouter une dépense</h2>
         {transaction &&
@@ -969,10 +692,15 @@ export function Couple({
               formatCents={formatCents}
               run={run}
               busy={busy}
+              names={names}
             />
           ))}
+        <p>
+          Les dépenses communes et remboursements se suivent depuis les
+          transactions du tableau de bord.
+        </p>
         <button type="button" onClick={dashboard}>
-          Choisir une transaction dans le tableau de bord
+          Suivre une dépense
         </button>
       </section>
       {expenses && (
@@ -980,6 +708,7 @@ export function Couple({
           expenses={expenses}
           formatCents={formatCents}
           busy={busy}
+          names={names}
           markReceived={(id) => {
             void run(() =>
               request(

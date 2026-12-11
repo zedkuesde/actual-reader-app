@@ -14,6 +14,7 @@ const question = 'Somme du 2024-12-31 au 2025-02-01';
 const spec: QuerySpec = {
   kind: 'stat',
   measure: 'sum',
+  direction: 'all',
   filters: { tags: [], categories: [], payees: [], accounts: [] },
   period: { type: 'custom', start: '2024-12-31', end: '2025-02-01' },
   groupBy: null,
@@ -49,11 +50,54 @@ async function setup(
         url: '/api/ask',
         payload: { question: text },
       }),
+    setApports: (body: unknown) =>
+      inject({
+        method: 'PUT',
+        url: '/api/apports/settings',
+        payload: body as never,
+      }),
     transactions,
   };
 }
 
 describe('POST /api/ask', () => {
+  it('maps partner names to income category aliases without sending names to the model', async () => {
+    const model = vi.fn((input: LlmInput) => {
+      expect(input.user).not.toContain('Lucas');
+      expect(JSON.parse(input.user)).toEqual({
+        question: 'Combien [category-1] a apporté ce mois-ci ?',
+        aliases: [{ id: 'category-1', kind: 'category' }],
+      });
+      return {
+        tool: 'query_transactions',
+        spec: {
+          ...spec,
+          filters: { ...spec.filters, categories: ['category-1'] },
+        },
+      };
+    });
+    const { ask, setApports } = await setup(model);
+    await expect(
+      setApports({
+        nameA: 'Lucas',
+        nameB: 'Mathilde',
+        salaryACents: 200000,
+        salaryBCents: 100000,
+        commonAccountId: 'demo-joint',
+        incomeCategoryAId: 'demo-income-a',
+        incomeCategoryBId: 'demo-income-b',
+        excludedCategoryIds: [],
+        cycleStartDay: 20,
+      }),
+    ).resolves.toMatchObject({ statusCode: 200 });
+    const response = await ask('Combien Lucas a apporté ce mois-ci ?');
+    expect(response.statusCode).toBe(200);
+    expect(response.json().specUsed).toMatchObject({
+      direction: 'in',
+      filters: { categories: ['demo-income-a'] },
+    });
+  });
+
   it('uses the same model input and structured result with a hostile transaction note', async () => {
     const model = vi.fn<(input: LlmInput) => unknown>(() => ({
       tool: 'query_transactions',

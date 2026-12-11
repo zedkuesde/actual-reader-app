@@ -107,6 +107,7 @@ async function selectTransactions(
     await actual.listTransactions(range),
     range,
     filters,
+    spec.direction ?? 'all',
   );
   return { transactions, labels };
 }

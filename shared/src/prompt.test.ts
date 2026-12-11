@@ -59,6 +59,7 @@ test('QuerySpec considers every structured mention and uses the last valid perio
   ).toEqual({
     kind: 'line',
     measure: 'sum',
+    direction: 'all',
     filters: {
       tags: ['commun'],
       categories: ['cat'],

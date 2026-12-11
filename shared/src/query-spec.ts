@@ -9,6 +9,7 @@ import {
 export const querySpecSchema = z.strictObject({
   kind: z.enum(['stat', 'bar', 'line', 'donut', 'table']),
   measure: z.enum(['sum', 'avg', 'count']),
+  direction: z.enum(['all', 'in', 'out']).default('all'),
   filters: z.strictObject({
     tags: z.array(tagCountSchema.shape.tag),
     categories: z.array(identifierSchema),
@@ -36,5 +37,7 @@ export const queryResultSchema = z.strictObject({
   ),
 });
 
-export type QuerySpec = z.infer<typeof querySpecSchema>;
+export type QuerySpec = Omit<z.infer<typeof querySpecSchema>, 'direction'> & {
+  direction?: 'all' | 'in' | 'out';
+};
 export type QueryResult = z.infer<typeof queryResultSchema>;

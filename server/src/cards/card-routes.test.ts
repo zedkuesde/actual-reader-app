@@ -21,6 +21,7 @@ const input: CardInput = {
   spec: {
     kind: 'bar',
     measure: 'sum',
+    direction: 'all',
     groupBy: 'category',
     filters: { tags: ['courses'], categories: [], payees: [], accounts: [] },
     period: { type: 'relative', value: 'last_month' },

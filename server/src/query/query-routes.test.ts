@@ -38,6 +38,33 @@ test('POST /api/query aggregates signed cents and labels the groups from metadat
   }
 });
 
+test('direction keeps card totals and transaction list totals identical', async () => {
+  const app = await makeTestApp({ makeActualClient });
+  try {
+    const inject = await authenticatedInject(app);
+    for (const direction of ['in', 'out'] as const) {
+      const directedSpec = { ...spec, direction };
+      const [card, transactions] = await Promise.all([
+        inject({
+          method: 'POST',
+          url: '/api/query',
+          payload: { spec: directedSpec },
+        }),
+        inject({
+          method: 'POST',
+          url: '/api/transactions',
+          payload: { spec: directedSpec },
+        }),
+      ]);
+      expect(card.statusCode).toBe(200);
+      expect(transactions.statusCode).toBe(200);
+      expect(transactions.json().total).toBe(card.json().total);
+    }
+  } finally {
+    await app.close();
+  }
+});
+
 test('POST /api/query validates the shape, dates, and filter identifiers', async () => {
   const app = await makeTestApp({ makeActualClient });
   try {

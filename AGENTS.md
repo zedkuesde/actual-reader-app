@@ -50,6 +50,7 @@ Un test qui echoue apres 3 tentatives de correction : arrete-toi, note le blocag
 - TypeScript strict, pas de any non justifie. Zod pour toute entree ou sortie externe (HTTP, LLM, Actual).
 - Le LLM produit du JSON valide par schema ; le code execute et calcule.
 - Dependance nouvelle : justifie-la en une ligne dans la PR.
+- J15 : conserver Actual strictement en lecture seule; valider les filtres de direction de façon identique pour agrégats et transactions, et ne jamais journaliser de données financières.
 - Erreurs claires pour l'utilisateur, sans details internes. Journaux sans libelles ni montants.
 
 ## Commandes (creees en J1)

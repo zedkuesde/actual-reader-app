@@ -38,7 +38,7 @@ test('configure les apports, affiche le détail et active la déduction du solde
     await page.getByLabel('Mot de passe').fill(testPassword);
     await page.getByRole('button', { name: 'Se connecter' }).click();
     await page.getByRole('button', { name: 'Couple', exact: true }).click();
-    await page.getByText('Paramètres des apports').click();
+    await page.getByText('Paramètres du couple').click();
     await page.getByLabel('Salaire de Lucas (€)').fill('2000');
     await page.getByLabel('Salaire de Mathilde (€)').fill('1000');
     await page.getByLabel('Compte commun').selectOption('demo-joint');
@@ -55,12 +55,16 @@ test('configure les apports, affiche le détail et active la déduction du solde
     await expect(page.getByText(/Moyenne sur 3 mois/)).toBeVisible();
     await page.reload();
     await page.getByRole('button', { name: 'Couple', exact: true }).click();
+    await page.getByText('Paramètres du couple').click();
     await expect(page.getByLabel('Salaire de Lucas (€)')).toHaveValue(
       '2000,00',
     );
     await expect(page.getByText(/Moyenne sur 3 mois/)).toBeVisible();
     await page.getByLabel('Salaire de Lucas (€)').fill('2100');
-    await page.getByRole('button', { name: 'Calculer' }).click();
+    await page
+      .getByRole('region', { name: 'Apports du mois' })
+      .getByRole('button', { name: 'Enregistrer les paramètres' })
+      .click();
     await expect(
       page.getByText(/Ratio des salaires : Lucas 67,75 %/),
     ).toBeVisible();
@@ -77,7 +81,9 @@ test('configure les apports, affiche le détail et active la déduction du solde
 test('désactive le calcul quand aucune dépense historique ne permet une moyenne', async ({
   page,
 }) => {
-  const directory = await mkdtemp(join(tmpdir(), 'actual-reader-apports-empty-'));
+  const directory = await mkdtemp(
+    join(tmpdir(), 'actual-reader-apports-empty-'),
+  );
   let app: Awaited<ReturnType<typeof makeTestApp>> | undefined;
   try {
     const webRoot = join(directory, 'web');
@@ -110,7 +116,7 @@ test('désactive le calcul quand aucune dépense historique ne permet une moyenn
     await page.getByLabel('Mot de passe').fill(testPassword);
     await page.getByRole('button', { name: 'Se connecter' }).click();
     await page.getByRole('button', { name: 'Couple', exact: true }).click();
-    await page.getByText('Paramètres des apports').click();
+    await page.getByText('Paramètres du couple').click();
     await page.getByLabel('Salaire de Lucas (€)').fill('2000');
     await page.getByLabel('Salaire de Mathilde (€)').fill('1000');
     await page.getByLabel('Compte commun').selectOption('demo-joint');
@@ -127,7 +133,47 @@ test('désactive le calcul quand aucune dépense historique ne permet une moyenn
     await expect(
       page.getByRole('region', { name: 'Apports du mois' }),
     ).toContainText('Pas assez de données');
-    await expect(page.getByRole('button', { name: 'Calculer' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Calculer' })).toHaveCount(0);
+  } finally {
+    await app?.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('Couple retire la contribution mensuelle et mène au tableau de bord pour suivre une dépense', async ({
+  page,
+}) => {
+  const directory = await mkdtemp(join(tmpdir(), 'actual-reader-couple-'));
+  let app: Awaited<ReturnType<typeof makeTestApp>> | undefined;
+  try {
+    const webRoot = join(directory, 'web');
+    await build({
+      root: fileURLToPath(new URL('../', import.meta.url)),
+      logLevel: 'error',
+      build: { outDir: webRoot },
+    });
+    app = await makeTestApp({
+      databaseFile: join(directory, 'app.sqlite'),
+      serveWeb: true,
+      webRoot,
+      makeActualClient: () => new FakeActualClient(createActualFixture()),
+      demo: true,
+    });
+    const url = await app.listen({ host: '127.0.0.1', port: 0 });
+    await page.goto(url);
+    await page.getByLabel('Nom', { exact: true }).fill(testName);
+    await page.getByLabel('Mot de passe').fill(testPassword);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await page.getByRole('button', { name: 'Couple', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Couple' })).toBeVisible();
+    await expect(page.getByText('Contribution mensuelle')).toHaveCount(0);
+    await expect(
+      page.getByText(/dépenses communes et remboursements/),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Suivre une dépense' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Tableau de bord' }),
+    ).toHaveAttribute('aria-current', 'page');
   } finally {
     await app?.close();
     await rm(directory, { recursive: true, force: true });
