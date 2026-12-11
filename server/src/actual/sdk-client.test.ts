@@ -1,4 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import {
+  getAccounts,
+  getCategories,
+  getCategoryGroups,
+  getTransactions,
+} from '@actual-app/api';
 
 const calls = vi.hoisted(() => [] as string[]);
 
@@ -65,4 +71,124 @@ test('reads an account balance through the cutoff day in integer cents', async (
   } finally {
     await client.close();
   }
+});
+
+test('reads catalogues without filters and merges category groups by id', async () => {
+  const expenses = Array.from({ length: 9 }, (_, index) => ({
+    id: `expense-${index}`,
+    name:
+      index === 0
+        ? 'Épicerie'
+        : index === 1
+          ? '🎁 Cadeaux'
+          : `Expense ${index}`,
+    group_id: 'expenses',
+    ...(index === 8 ? { hidden: true } : {}),
+  }));
+  const income = {
+    id: 'salary',
+    name: 'Salaire',
+    group_id: 'income',
+  };
+  const groups = [
+    {
+      id: 'expenses',
+      name: 'Dépenses',
+      categories: expenses.map(({ id, name, hidden }) => ({
+        id,
+        name,
+        hidden,
+      })),
+    },
+    {
+      id: 'income',
+      name: 'Entrées',
+      categories: [{ id: income.id, name: income.name }],
+    },
+  ];
+  vi.mocked(getCategories).mockImplementation(async (options) =>
+    options?.hidden ? ([] as never) : ([...expenses, income] as never),
+  );
+  vi.mocked(getCategoryGroups).mockImplementation(async (options) =>
+    options?.hidden ? ([] as never) : (groups as never),
+  );
+  const client = new SdkActualClient({
+    ACTUAL_SERVER_URL: 'http://actual.test',
+    ACTUAL_PASSWORD: 'synthetic-password',
+    ACTUAL_SYNC_ID: 'synthetic-budget',
+  });
+  const categories = await client.listCategories();
+  expect(categories).toHaveLength(10);
+  expect(categories).toContainEqual({
+    id: 'expense-0',
+    name: 'Épicerie',
+    groupName: 'Dépenses',
+  });
+  expect(categories).toContainEqual({
+    id: 'expense-1',
+    name: '🎁 Cadeaux',
+    groupName: 'Dépenses',
+  });
+  expect(categories).toContainEqual({
+    id: 'expense-8',
+    name: 'Expense 8',
+    groupName: 'Dépenses',
+  });
+  expect(categories).toContainEqual({
+    id: 'salary',
+    name: 'Salaire',
+    groupName: 'Entrées',
+  });
+  expect(new Set(categories.map(({ id }) => id)).size).toBe(10);
+  expect(getCategories).toHaveBeenCalledWith();
+  expect(getCategoryGroups).toHaveBeenCalledWith();
+});
+
+test('account allowlist limits both account catalog and transaction reads', async () => {
+  vi.mocked(getAccounts).mockResolvedValue([
+    { id: 'allowed', name: 'Allowed', offbudget: false, closed: false },
+    { id: 'hidden', name: 'Hidden', offbudget: false, closed: false },
+  ] as never);
+  vi.mocked(getTransactions).mockResolvedValue([]);
+  const client = new SdkActualClient({
+    ACTUAL_SERVER_URL: 'http://actual.test',
+    ACTUAL_PASSWORD: 'synthetic-password',
+    ACTUAL_SYNC_ID: 'synthetic-budget',
+    ACTUAL_ACCOUNT_IDS: 'allowed',
+  });
+  await expect(client.listAccounts()).resolves.toHaveLength(1);
+  await client.listTransactions({ start: '2025-01-01', end: '2025-01-31' });
+  expect(getTransactions).toHaveBeenCalledTimes(1);
+  expect(getTransactions).toHaveBeenCalledWith(
+    'allowed',
+    '2025-01-01',
+    '2025-01-31',
+  );
+});
+
+test('reads at most four accounts concurrently', async () => {
+  vi.mocked(getAccounts).mockResolvedValue(
+    Array.from({ length: 7 }, (_, index) => ({
+      id: `account-${index}`,
+      name: `Account ${index}`,
+      offbudget: false,
+      closed: false,
+    })) as never,
+  );
+  let active = 0;
+  let maximum = 0;
+  vi.mocked(getTransactions).mockImplementation(async () => {
+    active++;
+    maximum = Math.max(maximum, active);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    active--;
+    return [];
+  });
+  const client = new SdkActualClient({
+    ACTUAL_SERVER_URL: 'http://actual.test',
+    ACTUAL_PASSWORD: 'synthetic-password',
+    ACTUAL_SYNC_ID: 'synthetic-budget',
+  });
+  await client.listTransactions({ start: '2025-01-01', end: '2025-01-31' });
+  expect(maximum).toBe(4);
 });

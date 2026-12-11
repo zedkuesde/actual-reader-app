@@ -54,11 +54,11 @@ test('sync and read are serialized, and the cache expires on the injected clock'
     cached,
   ]);
   expect(cachedAccounts).toEqual(accounts);
-  expect(events).toEqual(['sync', 'accounts', 'sync', 'categories']);
+  expect(events).toEqual(['sync', 'accounts', 'categories']);
 
-  now = 60_000;
+  now = 300_000;
   await actual.listAccounts();
-  expect(events.slice(4)).toEqual(['sync', 'accounts']);
+  expect(events.slice(3)).toEqual(['sync', 'accounts']);
 });
 
 test('metadata in demo uses fixtures and counts each normalized tag once per transaction', async () => {

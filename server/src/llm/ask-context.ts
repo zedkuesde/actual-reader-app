@@ -5,6 +5,7 @@ import type { QueryCatalog } from '../query/query-routes.ts';
 import { askPlannerInputSchema } from './ask-plan.ts';
 import type { AskFilterKind } from './ask-plan.ts';
 import { maskSensitiveText } from './privacy.ts';
+import type { ApportsSettings } from '../../../shared/src/apports.ts';
 
 const triggers = { tag: '#', category: '/', account: '+', payee: '>' };
 const aliasLimit = 32;
@@ -13,6 +14,7 @@ interface Entity {
   kind: AskFilterKind;
   id: string;
   label: string;
+  forceIncome?: boolean;
 }
 
 interface Match {
@@ -107,6 +109,7 @@ function redactQuestion(question: string, entities: Entity[]) {
 
   return {
     aliases,
+    forceIncome: matches.some(({ entity }) => entity.forceIncome),
     input: askPlannerInputSchema.parse({
       question: maskSensitiveText(redacted),
       aliases: Array.from(aliases, ([id, { kind }]) => ({ id, kind })),
@@ -117,6 +120,7 @@ function redactQuestion(question: string, entities: Entity[]) {
 export async function collectAskContext(
   actual: ActualService,
   question: string,
+  apports?: ApportsSettings | null,
 ) {
   const [accounts, categories, payees, tags] = await Promise.all([
     actual.listAccounts(),
@@ -136,6 +140,26 @@ export async function collectAskContext(
       id,
       label: name,
     })),
+    ...(apports?.incomeCategoryAId
+      ? [
+          {
+            kind: 'category' as const,
+            id: apports.incomeCategoryAId,
+            label: apports.nameA,
+            forceIncome: true,
+          },
+        ]
+      : []),
+    ...(apports?.incomeCategoryBId
+      ? [
+          {
+            kind: 'category' as const,
+            id: apports.incomeCategoryBId,
+            label: apports.nameB,
+            forceIncome: true,
+          },
+        ]
+      : []),
     ...payees.map(({ id, name }) => ({
       kind: 'payee' as const,
       id,

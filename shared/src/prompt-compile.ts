@@ -60,5 +60,11 @@ export function describeQuerySpec(spec: QuerySpec): string {
   const restriction = activeFilters.length
     ? `, avec ${activeFilters.join(', ')}`
     : '';
-  return `${measureLabel[spec.measure]}${groupBy ? groupLabel[groupBy] : ''} ${dates}${restriction}.`;
+  const direction =
+    spec.direction === 'in'
+      ? ' des entrées'
+      : spec.direction === 'out'
+        ? ' des sorties'
+        : '';
+  return `${measureLabel[spec.measure]}${direction}${groupBy ? groupLabel[groupBy] : ''} ${dates}${restriction}.`;
 }

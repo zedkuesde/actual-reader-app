@@ -19,6 +19,7 @@ const settings = z.object({
   LLM_BASE_URL: z.url({ protocol: /^https?$/ }),
   LLM_API_KEY: z.string().min(1),
   LLM_MODEL: z.string().min(1),
+  LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
 });
 const completionResponse = z.object({
   choices: z
@@ -53,34 +54,44 @@ export class OpenAiLlm implements LlmClient {
   }
 
   async completeJson({ system, user }: LlmInput): Promise<unknown> {
-    const response = await this.fetcher(this.endpoint, {
-      method: 'POST',
-      redirect: 'error',
-      signal: AbortSignal.timeout(30_000),
-      headers: {
-        authorization: `Bearer ${this.config.LLM_API_KEY}`,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: this.config.LLM_MODEL,
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
-        response_format: { type: 'json_object' },
-      }),
-    });
-    if (!response.ok) {
-      await response.body?.cancel();
-      throw new Error('LLM request failed');
-    }
+    const startedAt = Date.now();
     try {
-      const envelope = completionResponse.parse(await response.json());
-      return JSON.parse(envelope.choices[0].message.content);
-    } catch (error) {
-      if (error instanceof SyntaxError || error instanceof z.ZodError)
-        return undefined;
-      throw error;
+      const response = await this.fetcher(this.endpoint, {
+        method: 'POST',
+        redirect: 'error',
+        signal: AbortSignal.timeout(this.config.LLM_TIMEOUT_MS),
+        headers: {
+          authorization: `Bearer ${this.config.LLM_API_KEY}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: this.config.LLM_MODEL,
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: user },
+          ],
+          response_format: { type: 'json_object' },
+        }),
+      });
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new Error('LLM request failed');
+      }
+      try {
+        const envelope = completionResponse.parse(await response.json());
+        return JSON.parse(envelope.choices[0].message.content);
+      } catch (error) {
+        if (error instanceof SyntaxError || error instanceof z.ZodError)
+          return undefined;
+        throw error;
+      }
+    } finally {
+      console.info(
+        JSON.stringify({
+          event: 'llm_completion',
+          durationMs: Date.now() - startedAt,
+        }),
+      );
     }
   }
 }

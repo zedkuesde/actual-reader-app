@@ -4,6 +4,7 @@ import { extractTags } from './actual.ts';
 import type { RawTransaction } from './actual.ts';
 import { aggregateQuery, selectQueryTransactions } from './query.ts';
 import type { QuerySpec } from './query-spec.ts';
+import { querySpecSchema } from './query-spec.ts';
 
 const range = { start: '2024-12-31', end: '2025-02-01' };
 const spec: QuerySpec = {
@@ -33,6 +34,58 @@ test('tag extraction normalizes and deduplicates whole tokens', () => {
       '#Courses mot#hors https://example.com/#hors\t#Abo_1-test #9 #courses #_hors',
     ),
   ).toEqual(['courses', 'abo_1-test', '9']);
+});
+
+test('direction defaults to all and can select income or expenses', () => {
+  expect(querySpecSchema.parse(spec).direction).toBe('all');
+  const rows = [
+    transaction({ id: 'expense', amountCents: -10 }),
+    transaction({ id: 'income', amountCents: 20 }),
+    transaction({ id: 'zero', amountCents: 0 }),
+  ];
+  expect(
+    selectQueryTransactions(rows, range, spec.filters, 'in').map(
+      ({ id }) => id,
+    ),
+  ).toEqual(['income']);
+  expect(
+    selectQueryTransactions(rows, range, spec.filters, 'out').map(
+      ({ id }) => id,
+    ),
+  ).toEqual(['expense']);
+  expect(
+    selectQueryTransactions(rows, range, spec.filters).map(({ id }) => id),
+  ).toEqual(['expense', 'income', 'zero']);
+});
+
+test('income, expenses, and zero amounts partition the original sum', () => {
+  fc.assert(
+    fc.property(
+      fc.array(fc.integer({ min: -10_000_000, max: 10_000_000 })),
+      (amounts) => {
+        const rows = amounts.map((amountCents, index) =>
+          transaction({ id: String(index), amountCents }),
+        );
+        const total = aggregateQuery(
+          selectQueryTransactions(rows, range, spec.filters),
+          spec,
+        ).total;
+        const income = aggregateQuery(
+          selectQueryTransactions(rows, range, spec.filters, 'in'),
+          spec,
+        ).total;
+        const expenses = aggregateQuery(
+          selectQueryTransactions(rows, range, spec.filters, 'out'),
+          spec,
+        ).total;
+        const zeroes = rows
+          .filter(({ amountCents }) => amountCents === 0)
+          .reduce((sum, { amountCents }) => sum + amountCents, 0);
+        expect(income + expenses + zeroes).toBe(total);
+      },
+    ),
+    { seed: 548_624 },
+  );
 });
 
 test('filters combine OR within dimensions and AND between them, counting split children only', () => {

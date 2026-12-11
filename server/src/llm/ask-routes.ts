@@ -1,4 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import type Database from 'better-sqlite3';
+import { apportsSettingsSchema } from '../../../shared/src/apports.ts';
 import {
   askRequestSchema,
   askResponseSchema,
@@ -107,6 +109,7 @@ export function registerAskRoutes(
   actual: ActualService,
   createLlm: LlmClientFactory,
   now: () => Date,
+  db: Database.Database,
 ) {
   let activeRequests = 0;
   app.post(
@@ -125,7 +128,17 @@ export function registerAskRoutes(
       async function answer(question: string) {
         let context: AskContext;
         try {
-          context = await collectAskContext(actual, question);
+          const row = db
+            .prepare("SELECT value FROM settings WHERE key = 'apports'")
+            .get() as { value: string } | undefined;
+          let apports = null;
+          if (row) {
+            const parsed = apportsSettingsSchema.safeParse(
+              JSON.parse(row.value),
+            );
+            if (parsed.success) apports = parsed.data;
+          }
+          context = await collectAskContext(actual, question, apports);
         } catch {
           return { error: 'ACTUAL_UNAVAILABLE' } as const;
         }
@@ -165,6 +178,7 @@ export function registerAskRoutes(
             });
           }
           spec = restoreAskSpec(plan.spec, context.aliases);
+          if (context.forceIncome) spec = { ...spec, direction: 'in' };
         } catch {
           return { error: 'LLM_INVALID_OUTPUT' } as const;
         }

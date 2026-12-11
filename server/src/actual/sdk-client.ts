@@ -36,6 +36,7 @@ const configSchema = z.object({
   ACTUAL_SYNC_ID: z.string().min(1),
   ACTUAL_E2E_PASSWORD: z.string().optional(),
   DATA_DIR: z.string().min(1).default('.'),
+  ACTUAL_ACCOUNT_IDS: z.string().optional(),
 });
 
 const sdkAccountSchema = z.object({
@@ -54,6 +55,9 @@ const sdkCategorySchema = z.object({
 const sdkNamedEntitySchema = z.object({
   id: identifierSchema,
   name: z.string(),
+});
+const sdkCategoryGroupSchema = sdkNamedEntitySchema.extend({
+  categories: z.array(sdkNamedEntitySchema).optional(),
 });
 
 const sdkBankSyncResultSchema = z.object({
@@ -132,7 +136,7 @@ export class SdkActualClient implements ActualClient {
   }
 
   async listAccounts(): Promise<Account[]> {
-    return z
+    const accounts = z
       .array(sdkAccountSchema)
       .parse(await getAccounts())
       .map(({ id, name, offbudget, closed }) => ({
@@ -141,17 +145,29 @@ export class SdkActualClient implements ActualClient {
         offBudget: offbudget,
         closed,
       }));
+    const allowed = this.config.ACTUAL_ACCOUNT_IDS?.split(',')
+      .map((id) => id.trim())
+      .filter(Boolean);
+    return allowed?.length
+      ? accounts.filter(({ id }) => allowed.includes(id))
+      : accounts;
   }
 
   async listCategories(): Promise<Category[]> {
-    const categories = z
-      .array(sdkCategorySchema)
-      .parse(await getCategories({ hidden: true }));
+    const categories = z.array(sdkCategorySchema).parse(await getCategories());
     const groups = z
-      .array(sdkNamedEntitySchema)
-      .parse(await getCategoryGroups({ hidden: true }));
+      .array(sdkCategoryGroupSchema)
+      .parse(await getCategoryGroups());
     const groupNames = new Map(groups.map(({ id, name }) => [id, name]));
-    return categories.map(({ id, name, group_id }) => ({
+    const merged = new Map(
+      categories.map(({ id, name, group_id }) => [id, { id, name, group_id }]),
+    );
+    for (const group of groups) {
+      for (const item of group.categories ?? [])
+        if (!merged.has(item.id))
+          merged.set(item.id, { ...item, group_id: group.id });
+    }
+    return [...merged.values()].map(({ id, name, group_id }) => ({
       id,
       name,
       groupName: groupNames.get(group_id) ?? '',
@@ -167,11 +183,15 @@ export class SdkActualClient implements ActualClient {
     const accounts = await this.listAccounts();
     const transactions: RawTransaction[] = [];
 
-    for (const { id } of accounts) {
-      const rows = z
-        .array(sdkTransactionSchema)
-        .parse(await getTransactions(id, start, end));
-      for (const row of rows) transactions.push(mapTransaction(row));
+    for (let index = 0; index < accounts.length; index += 4) {
+      const batch = accounts.slice(index, index + 4);
+      const rows = await Promise.all(
+        batch.map(({ id }) => getTransactions(id, start, end)),
+      );
+      for (const result of rows) {
+        for (const row of z.array(sdkTransactionSchema).parse(result))
+          transactions.push(mapTransaction(row));
+      }
     }
 
     return transactions;

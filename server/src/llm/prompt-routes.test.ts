@@ -105,6 +105,7 @@ test('selected mentions are aliased and adding a hostile note cannot change the 
   expect(original).toEqual({
     spec: {
       ...withAliases,
+      direction: 'all',
       filters: {
         tags: ['commun'],
         categories: ['demo-groceries'],

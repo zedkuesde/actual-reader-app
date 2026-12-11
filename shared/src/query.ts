@@ -29,6 +29,7 @@ export function selectQueryTransactions(
   transactions: RawTransaction[],
   range: DateRange,
   filters: QuerySpec['filters'],
+  direction: QuerySpec['direction'] = 'all',
 ): QueryTransaction[] {
   const seen = new Set<string>();
   const selected: QueryTransaction[] = [];
@@ -44,6 +45,8 @@ export function selectQueryTransactions(
       seen.has(id) ||
       date < range.start ||
       date > range.end ||
+      (direction === 'in' && transaction.amountCents <= 0) ||
+      (direction === 'out' && transaction.amountCents >= 0) ||
       !matches(filters.categories, categoryId) ||
       !matches(filters.payees, payeeId) ||
       !matches(filters.accounts, accountId)

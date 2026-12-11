@@ -11,12 +11,14 @@ Le schéma QuerySpec est :
 {
   "kind": "stat" | "bar" | "line" | "donut" | "table",
   "measure": "sum" | "avg" | "count",
+  "direction": "all" | "in" | "out",
   "filters": { "tags": string[], "categories": string[], "payees": string[], "accounts": string[] },
   "period": { "type": "relative", "value": "this_month" | "last_month" | "last_3_months" | "ytd" }
           | { "type": "custom", "start": "YYYY-MM-DD", "end": "YYYY-MM-DD" },
   "groupBy": "category" | "payee" | "tag" | "account" | "month" | null
 }
 Si une dimension de filtre n'est pas demandée, utilise un tableau vide.
+direction vaut all par défaut; « entrées d'argent », « rentrées » et « apports » imposent in, « dépenses » et « sorties » imposent out.
 `.trim();
 
 export const askPromptSystem = `
@@ -29,6 +31,7 @@ Réponds uniquement par un des objets JSON suivants, sans autre champ :
 {"error":"UNSUPPORTED"}
 
 Une QuerySpec accepte kind stat, bar, line, donut ou table, et measure sum, avg ou count.
+direction est all, in (entrées d'argent, rentrées ou apports) ou out (dépenses ou sorties), et vaut all par défaut.
 groupBy est category, payee, tag, account, month, ou null.
 period est { "type":"relative", "value":"this_month" | "last_month" | "last_3_months" | "ytd" }
 ou { "type":"custom", "start":"YYYY-MM-DD", "end":"YYYY-MM-DD" }.

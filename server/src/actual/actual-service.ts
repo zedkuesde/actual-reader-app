@@ -9,7 +9,7 @@ import type {
 import { FakeActualClient } from './fake-actual-client.ts';
 
 const allDates: DateRange = { start: '0001-01-01', end: '9999-12-31' };
-const cacheDurationMs = 60_000;
+const cacheDurationMs = 300_000;
 const demoSchema = z.enum(['true', 'false']).default('true');
 
 export async function makeDefaultActualClient(): Promise<ActualClient> {
@@ -45,6 +45,8 @@ export type ActualClientFactory = () => ActualClient | Promise<ActualClient>;
 export class ActualService {
   private queue: Promise<void> = Promise.resolve();
   private client?: ActualClient;
+  private lastSyncAt = Number.NEGATIVE_INFINITY;
+  private readonly invalidateReads = new Set<() => void>();
 
   constructor(
     private readonly makeClient: ActualClientFactory,
@@ -65,6 +67,9 @@ export class ActualService {
     cacheKey: (...args: A) => string = () => '',
   ) {
     let cache: { key: string; value: T; expiresAt: number } | undefined;
+    this.invalidateReads.add(() => {
+      cache = undefined;
+    });
 
     return (...args: A): Promise<T> =>
       this.runSerially(async () => {
@@ -73,8 +78,18 @@ export class ActualService {
           return cache.value;
 
         const client = (this.client ??= await this.makeClient());
-        await client.sync();
+        const startedAt = this.now();
+        if (this.now() - this.lastSyncAt >= cacheDurationMs) {
+          await client.sync();
+          this.lastSyncAt = this.now();
+        }
         const value = await read(client, ...args);
+        console.info(
+          JSON.stringify({
+            event: 'actual_read',
+            durationMs: this.now() - startedAt,
+          }),
+        );
         cache = { key, value, expiresAt: this.now() + cacheDurationMs };
         return value;
       });
@@ -111,6 +126,8 @@ export class ActualService {
       const client = (this.client ??= await this.makeClient());
       if (!client.runBankSync) throw new Error('Bank sync is unavailable');
       const { added } = await client.runBankSync();
+      this.invalidateReads.forEach((invalidate) => invalidate());
+      this.lastSyncAt = Number.NEGATIVE_INFINITY;
       return added;
     });
   }
@@ -119,6 +136,8 @@ export class ActualService {
     return this.runSerially(async () => {
       const client = (this.client ??= await this.makeClient());
       await client.sync();
+      this.invalidateReads.forEach((invalidate) => invalidate());
+      this.lastSyncAt = this.now();
     });
   }
 
@@ -126,6 +145,8 @@ export class ActualService {
     return this.runSerially(async () => {
       const client = this.client;
       this.client = undefined;
+      this.invalidateReads.forEach((invalidate) => invalidate());
+      this.lastSyncAt = Number.NEGATIVE_INFINITY;
       await client?.close();
     });
   }
