@@ -60,6 +60,19 @@ test('configure les apports et ajuste le budget et les avances personnelles', as
       .getByRole('button', { name: 'Enregistrer' })
       .click();
     await expect(panel.getByText('Lucas 67,75 %')).toBeVisible();
+    await panel
+      .getByRole('button', { name: 'Virement effectué' })
+      .first()
+      .click();
+    await expect(panel.getByText('À jour', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(panel.getByText('À jour', { exact: true })).toBeVisible();
+    await panel
+      .getByRole('button', { name: 'Annuler la confirmation' })
+      .click();
+    await expect(
+      panel.getByRole('button', { name: 'Virement effectué' }),
+    ).toHaveCount(2);
     await panel.getByRole('button', { name: 'Détail par catégorie' }).click();
     await expect(panel.getByRole('table').getByText('Loyer')).toBeVisible();
     await panel.getByRole('button', { name: 'Ajouter une avance' }).click();
