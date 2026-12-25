@@ -21,7 +21,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
 | J14 | Apports du couple | Fusionne dans dev | #21 | 2026-12-11 | CI GitHub verte; fusion squash prévue après validation de cette mise à jour. |
 | J15 | Correctifs après test réel | Fusionné dans dev | #22 | 2026-12-11 | PR #22 fusionnée en squash après réussite de la CI GitHub. |
-| J16 | Apports simplifiés | En cours | - | 2026-12-25 | Vérifications locales réussies, CI à confirmer. |
+| J16 | Apports simplifiés | PR ouverte | #26 | 2026-12-25 | CI GitHub verte. |
 
 ## J16 - Apports simplifiés
 
@@ -31,7 +31,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Afficher le ratio et modifier les salaires enregistrés dans une fenêtre.
 - [x] [AUTO] Déclencher la synchronisation à l’ouverture si les données sont anciennes, avec le consentement bancaire existant.
 - [x] [AUTO] Lint, types, 88 tests, couverture, build, 3 parcours navigateur et build Docker réussis localement.
-- [ ] [AUTO] CI GitHub verte sur la PR.
+- [x] [AUTO] CI GitHub verte sur la PR #26.
 - [ ] [HUMAIN] Vérifier la répartition et la synchronisation bancaire sur le budget réel.
 
 ## J15 - Correctifs après test réel
