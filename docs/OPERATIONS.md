@@ -16,6 +16,59 @@ vérifier le réseau externe `caddy_net`. Si son nom diffère, renseigner
 `CADDY_NETWORK` dans le fichier d'environnement. Caddy relaie vers
 `actual-reader-app:3000`.
 
+## Installation sous `/reader` dans une stack
+
+Cet exemple suppose que le Caddy existant dessert `budget.zedbot.fr` et
+partage un réseau Docker avec l'application. Vérifier le nom du réseau avec
+`docker inspect caddy --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}'`.
+Adapter le nom du conteneur Caddy si nécessaire.
+
+Après fusion de la version souhaitée dans `dev`, préparer le dossier sur le VPS.
+Adapter `root` si les stacks se trouvent ailleurs.
+
+```bash
+root="$HOME/stacks/actual-reader"
+install -d -m 700 "$root"
+git clone --branch dev https://github.com/zedkuesde/actual-reader-app.git "$root/repo"
+sudo install -d -o 1000 -g 1000 -m 700 "$root/data"
+install -m 600 "$root/repo/deploy/.env.example" "$root/.env"
+sed -i 's|^SESSION_COOKIE_PATH=.*|SESSION_COOKIE_PATH=/reader|' "$root/.env"
+openssl rand -hex 32
+```
+
+Modifier `$root/.env` avec un éditeur privé. Renseigner les accès Actual et
+LLM, le secret généré, `DEMO=false` et `CADDY_NETWORK` avec le réseau partagé.
+Laisser `BANK_SYNC_ENABLED=false` jusqu'à validation du consentement bancaire.
+Ne jamais committer ce fichier. La commande OpenSSL affiche un secret à copier
+dans `SESSION_SECRET`.
+
+Lancer Compose depuis le même terminal, avec les chemins absolus suivants.
+
+```bash
+APP_ENV_FILE="$root/.env" APP_DATA_DIR="$root/data" \
+  docker compose --env-file "$root/.env" \
+  -f "$root/repo/deploy/docker-compose.yml" up -d --build
+APP_ENV_FILE="$root/.env" APP_DATA_DIR="$root/data" \
+  docker compose --env-file "$root/.env" \
+  -f "$root/repo/deploy/docker-compose.yml" exec app npm run user:create
+```
+
+Créer un deuxième utilisateur avec la même commande `exec`. Ajouter les
+directives de `deploy/Caddyfile.reader.example` dans le bloc existant de
+`budget.zedbot.fr`, avant son éventuel bloc de traitement par défaut.
+Valider la configuration puis recharger Caddy selon son installation. Le
+chemin public est `https://budget.zedbot.fr/reader/`. Le proxy retire le
+préfixe avant de transmettre les requêtes à l'application.
+
+Le cookie est limité au chemin `/reader`. Les applications sous un même
+domaine partagent toutefois la même origine dans le navigateur. Réserver ce
+montage à des applications de confiance. Un sous-domaine dédié offre une
+isolation supplémentaire.
+
+Pour mettre à jour le code, exécuter `git -C "$root/repo" pull --ff-only origin dev`,
+puis relancer la commande Compose ci-dessus. Vérifier le conteneur avec
+`docker compose ... ps` en utilisant les mêmes options et variables.
+
 ## Première installation
 
 Prérequis sur le VPS : Bash, Docker avec Compose, Git, la commande `sqlite3`

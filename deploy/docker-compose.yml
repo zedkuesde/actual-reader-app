@@ -1,3 +1,5 @@
+name: actual-reader
+
 services:
   app:
     build:
