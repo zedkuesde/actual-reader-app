@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { RouteOptions } from 'fastify';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import {
   makeTestApp,
   testLogin,
@@ -12,6 +12,29 @@ import {
 import { buildApp } from '../app.ts';
 import { openAppDatabase } from '../cards/card-routes.ts';
 import { createUser } from './auth.ts';
+
+test('scopes the secure session cookie to the configured proxy path', async () => {
+  vi.stubEnv('SESSION_COOKIE_PATH', '/reader');
+  const app = await makeTestApp();
+  try {
+    const session = await testLogin(app);
+    expect(session.setCookie).toMatch(/^__Secure-actual-reader=/);
+    expect(session.setCookie).toContain(
+      'Path=/reader; HttpOnly; Secure; SameSite=Strict',
+    );
+    expect(
+      (
+        await app.inject({
+          url: '/api/cards',
+          headers: { cookie: session.cookie },
+        })
+      ).statusCode,
+    ).toBe(200);
+  } finally {
+    await app.close();
+    vi.unstubAllEnvs();
+  }
+});
 
 test('all registered API routes except login reject requests without a session', async () => {
   const routes: RouteOptions[] = [];

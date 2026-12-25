@@ -1,0 +1,5 @@
+# Add these directives inside the existing budget.zedbot.fr site block.
+redir /reader /reader/ 308
+handle_path /reader/* {
+	reverse_proxy actual-reader-app:3000
+}

@@ -11,12 +11,14 @@ import {
 } from '../../fixtures/test-session.ts';
 import { FakeActualClient } from '../../server/src/actual/fake-actual-client.ts';
 import { createActualFixture } from '../../fixtures/actual-fixture.ts';
+import { makeReaderProxy } from './reader-proxy.ts';
 
 test('configure les apports et ajuste le budget et les avances personnelles', async ({
   page,
 }) => {
   const directory = await mkdtemp(join(tmpdir(), 'actual-reader-apports-'));
   let app: Awaited<ReturnType<typeof makeTestApp>> | undefined;
+  let proxy: Awaited<ReturnType<typeof makeReaderProxy>> | undefined;
   try {
     const webRoot = join(directory, 'web');
     await build({
@@ -32,8 +34,9 @@ test('configure les apports et ajuste le budget et les avances personnelles', as
       demo: true,
     });
     const url = await app.listen({ host: '127.0.0.1', port: 0 });
+    proxy = await makeReaderProxy(url);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(url);
+    await page.goto(proxy.url);
     await page.getByLabel('Nom', { exact: true }).fill(testName);
     await page.getByLabel('Mot de passe').fill(testPassword);
     await page.getByRole('button', { name: 'Se connecter' }).click();
@@ -93,6 +96,7 @@ test('configure les apports et ajuste le budget et les avances personnelles', as
       0,
     );
   } finally {
+    await proxy?.close();
     await app?.close();
     await rm(directory, { recursive: true, force: true });
   }
