@@ -23,7 +23,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J15 | Correctifs après test réel | Fusionné dans dev | #22 | 2026-12-11 | PR #22 fusionnée en squash après réussite de la CI GitHub. |
 | J16 | Apports simplifiés | Fusionné dans dev | #26 | 2026-12-25 | PR fusionnée en squash après réussite de la CI. |
 | J17 | Confirmation des virements | Fusionné dans dev | #27 | 2026-12-25 | PR fusionnée en squash après réussite de la CI. |
-| J18 | Préparation du déploiement sous /reader | En cours | - | 2026-12-25 | Plan ci-dessous. |
+| J18 | Préparation du déploiement sous /reader | PR ouverte | #28 | 2026-12-25 | CI GitHub verte. |
 
 ## J18 - Déploiement sous /reader
 
@@ -31,7 +31,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Fournir un exemple Caddy et les commandes de préparation du dossier Compose.
 - [x] [AUTO] Vérifier le parcours navigateur derrière un proxy local simulé.
 - [x] [AUTO] Lint, types, 90 tests, 3 parcours navigateur, Compose et Docker réussis.
-- [ ] [AUTO] CI GitHub verte sur la PR.
+- [x] [AUTO] CI GitHub verte sur la PR #28.
 - [ ] [HUMAIN] Configurer le réseau Caddy, les secrets et vérifier le déploiement réel.
 
 ## J17 - Confirmation des virements
