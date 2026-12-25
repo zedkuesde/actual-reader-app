@@ -147,6 +147,47 @@ test('persists apports settings, shares salaries with J11, and returns a calcula
       overridden: true,
       budgetCents: 120_000,
     });
+    const summary = (await inject('/api/apports/summary')).json();
+    const confirm = (expectedDueCents: number | null) =>
+      inject({
+        method: 'PUT',
+        url: '/api/apports/transfers',
+        payload: { month: '2025-04', person: 'A', expectedDueCents },
+      });
+    expect((await confirm(summary.due.aCents + 1)).statusCode).toBe(409);
+    expect((await confirm(summary.due.aCents)).json()).toEqual({
+      confirmed: true,
+    });
+    expect((await confirm(summary.due.aCents)).statusCode).toBe(200);
+    expect((await inject('/api/apports/summary')).json()).toMatchObject({
+      transfers: {
+        a: { confirmedCents: summary.due.aCents, remainingCents: 0 },
+        b: { confirmedCents: null },
+      },
+    });
+    await inject({
+      method: 'PUT',
+      url: '/api/apports/budget',
+      payload: { month: '2025-04', totalCents: 150_000 },
+    });
+    expect((await inject('/api/apports/summary')).json()).toMatchObject({
+      transfers: {
+        a: { confirmedCents: summary.due.aCents, remainingCents: 20_000 },
+      },
+    });
+    expect((await confirm(null)).json()).toEqual({ confirmed: false });
+    expect((await inject('/api/apports/summary')).json()).toMatchObject({
+      transfers: { a: { confirmedCents: null, remainingCents: 100_000 } },
+    });
+    expect(
+      (
+        await inject({
+          method: 'PUT',
+          url: '/api/apports/transfers',
+          payload: { month: '2025-05', person: 'A', expectedDueCents: 100_000 },
+        })
+      ).statusCode,
+    ).toBe(400);
   } finally {
     await app.close();
   }

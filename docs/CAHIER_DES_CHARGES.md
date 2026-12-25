@@ -133,3 +133,9 @@ Securite : docs/SECURITY.md. Tests : docs/TESTING.md. Exploitation : docs/OPERAT
 [AUTO] L'écran initial présente les virements du mois civil suivant selon les salaires. La moyenne des trois derniers mois civils disponibles est modifiable pour ce mois, avec détail par catégorie sur demande. Le solde bancaire est ignoré. Une avance personnelle pour une dépense commune du mois courant ajuste les virements selon le ratio. Les salaires sont modifiables dans une fenêtre et conservés. À l'ouverture, les données bancaires périmées sont synchronisées si le consentement serveur est activé.
 
 [HUMAIN] Vérifier les montants et la synchronisation sur le budget réel.
+
+### J17 - Confirmation des virements
+
+[AUTO] Confirmer ou annuler le montant d'un virement par personne et mois. Afficher l'écart si les apports changent après confirmation. Vérifier la synchronisation à l'ouverture avec un client bancaire simulé.
+
+[HUMAIN] Vérifier la synchronisation bancaire et le déploiement sur le VPS.

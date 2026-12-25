@@ -14,6 +14,9 @@ import {
   parisDate,
   personalExpenseInputSchema,
   personalExpenseSchema,
+  transferConfirmationSchema,
+  transferInputSchema,
+  apportsSummarySchema,
 } from '../../../shared/src/apports.ts';
 import { ActualService } from '../actual/actual-service.ts';
 
@@ -164,9 +167,9 @@ export function registerApportsRoutes(
       return { deleted: true };
     },
   );
-  app.get('/api/apports/summary', onError, async (_request, reply) => {
+  async function getSummary() {
     const settings = getSettings();
-    if (!settings?.commonAccountId) return sendError(reply, 'NOT_FOUND');
+    if (!settings?.commonAccountId) return null;
     const today = now();
     const current = parisDate(today).slice(0, 7);
     const [year, month] = current.split('-').map(Number);
@@ -200,13 +203,60 @@ export function registerApportsRoutes(
           .nullable()
           .parse(JSON.parse(valueRow.parse(budget).value))
       : null;
+    const targetMonth = nextApportsMonth(today);
+    const confirmations = db
+      .prepare(
+        'SELECT person, amount_cents AS amountCents, confirmed_at AS confirmedAt FROM apports_transfers WHERE month = ?',
+      )
+      .all(targetMonth)
+      .map((row) => transferConfirmationSchema.parse(row));
     return calculateApports({
       settings,
       transactions: flat,
       categories,
       personalExpenses: expenses,
       budgetCents,
+      confirmations,
       today,
     });
+  }
+  app.get('/api/apports/summary', onError, async (_request, reply) => {
+    const summary = await getSummary();
+    return summary
+      ? apportsSummarySchema.parse(summary)
+      : sendError(reply, 'NOT_FOUND');
+  });
+  app.put('/api/apports/transfers', onError, async (request, reply) => {
+    const parsed = transferInputSchema.safeParse(request.body);
+    if (!parsed.success || parsed.data.month !== nextApportsMonth(now()))
+      return sendError(reply, 'VALIDATION');
+    const { month, person, expectedDueCents } = parsed.data;
+    if (expectedDueCents === null) {
+      db.prepare(
+        'DELETE FROM apports_transfers WHERE month = ? AND person = ?',
+      ).run(month, person);
+      return { confirmed: false };
+    }
+    const summary = await getSummary();
+    if (!summary) return sendError(reply, 'NOT_FOUND');
+    const due = summary.due[person === 'A' ? 'aCents' : 'bCents'];
+    if (summary.month !== month || due !== expectedDueCents)
+      return reply
+        .code(409)
+        .send({
+          error: {
+            code: 'CONFLICT',
+            message:
+              'Le montant a changé. Actualisez les apports avant de confirmer.',
+          },
+        });
+    db.prepare(
+      `
+      INSERT INTO apports_transfers (month, person, amount_cents, confirmed_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT(month, person) DO UPDATE SET amount_cents = excluded.amount_cents, confirmed_at = excluded.confirmed_at
+      WHERE apports_transfers.amount_cents != excluded.amount_cents
+    `,
+    ).run(month, person, due, now().toISOString());
+    return { confirmed: true };
   });
 }

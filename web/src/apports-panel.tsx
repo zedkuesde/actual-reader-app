@@ -6,6 +6,7 @@ import {
   budgetInputSchema,
   parisDate,
   personalExpenseSchema,
+  transferInputSchema,
 } from '../../shared/src/apports.ts';
 import type {
   ApportsSettings,
@@ -174,6 +175,22 @@ export function ApportsPanel({
       ),
     );
   }
+  function confirmTransfer(person: 'A' | 'B', expectedDueCents: number | null) {
+    if (!summary) return;
+    const payload = transferInputSchema.parse({
+      month: summary.month,
+      person,
+      expectedDueCents,
+    });
+    void perform(() =>
+      request(
+        '/api/apports/transfers',
+        'PUT',
+        z.object({ confirmed: z.boolean() }),
+        payload,
+      ),
+    );
+  }
   const salaryFields = settings && (
     <>
       <label>
@@ -199,7 +216,17 @@ export function ApportsPanel({
   return (
     <section className="preview" aria-labelledby="apports-title">
       <h2 id="apports-title">Apports du mois</h2>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert">
+          {error}{' '}
+          <button
+            type="button"
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            Actualiser
+          </button>
+        </p>
+      )}
       {settings === undefined && <p role="status">Chargement des apports…</p>}
       {settings && summary && (
         <>
@@ -244,12 +271,57 @@ export function ApportsPanel({
           </div>
           <div className="transfer-amounts">
             {(['a', 'b'] as const).map((person) => (
-              <p key={person}>
+              <div className="transfer-card" key={person}>
                 <strong>
                   {person === 'a' ? settings.nameA : settings.nameB}
                 </strong>
-                <span>{formatCents(summary.due[`${person}Cents`])}</span>
-              </p>
+                <span>
+                  {formatCents(summary.transfers[person].remainingCents)}
+                </span>
+                {summary.transfers[person].confirmedCents !== null && (
+                  <p>
+                    Confirmé ·{' '}
+                    {formatCents(summary.transfers[person].confirmedCents)}
+                  </p>
+                )}
+                {summary.transfers[person].confirmedCents !== null &&
+                  summary.transfers[person].remainingCents !== 0 && (
+                    <p>Écart à régulariser</p>
+                  )}
+                {summary.transfers[person].remainingCents !== 0 ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      confirmTransfer(
+                        person === 'a' ? 'A' : 'B',
+                        summary.due[`${person}Cents`],
+                      )
+                    }
+                  >
+                    {summary.transfers[person].confirmedCents === null
+                      ? 'Virement effectué'
+                      : 'Confirmer l’ajustement'}
+                  </button>
+                ) : (
+                  <p>
+                    {summary.transfers[person].confirmedCents === null
+                      ? 'Aucun virement nécessaire'
+                      : 'À jour'}
+                  </p>
+                )}
+                {summary.transfers[person].confirmedCents !== null && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      confirmTransfer(person === 'a' ? 'A' : 'B', null)
+                    }
+                  >
+                    Annuler la confirmation
+                  </button>
+                )}
+              </div>
             ))}
           </div>
           {summary.adjustment.aCents !== 0 && (

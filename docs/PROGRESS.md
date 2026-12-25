@@ -21,7 +21,17 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
 | J14 | Apports du couple | Fusionne dans dev | #21 | 2026-12-11 | CI GitHub verte; fusion squash prévue après validation de cette mise à jour. |
 | J15 | Correctifs après test réel | Fusionné dans dev | #22 | 2026-12-11 | PR #22 fusionnée en squash après réussite de la CI GitHub. |
-| J16 | Apports simplifiés | PR ouverte | #26 | 2026-12-25 | CI GitHub verte. |
+| J16 | Apports simplifiés | Fusionné dans dev | #26 | 2026-12-25 | PR fusionnée en squash après réussite de la CI. |
+| J17 | Confirmation des virements | PR ouverte | #27 | 2026-12-25 | CI GitHub verte. |
+
+## J17 - Confirmation des virements
+
+- [x] [AUTO] Enregistrer et annuler une confirmation par personne et mois.
+- [x] [AUTO] Afficher le montant confirmé et tout écart après modification des apports.
+- [x] [AUTO] Vérifier la synchronisation à l’ouverture avec les clients simulés.
+- [x] [AUTO] Lint, types, 89 tests avec couverture, build, 3 parcours navigateur et Docker réussis.
+- [x] [AUTO] CI GitHub verte sur la PR #27.
+- [ ] [HUMAIN] Vérifier la synchronisation et le déploiement sur le VPS.
 
 ## J16 - Apports simplifiés
 
@@ -204,6 +214,8 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J15   | Créer un utilisateur et vérifier les messages des cas d'échec. | Non  |
 
 ## Decisions
+
+- J17 : conserver le montant total confirmé par personne et mois. Une modification ultérieure affiche l’écart à régulariser et permet de confirmer le nouveau total.
 
 - J16 : cibler toujours le mois civil suivant à Paris. Une avance personnelle du mois courant transfère la part de l'autre personne vers le payeur dans les virements suivants. Aucun solde ni versement passé ne réduit le budget.
 - J16 : conserver la moyenne sur les mois disponibles des trois derniers mois civils et enregistrer le budget manuel par mois cible. La synchronisation bancaire reste soumise à BANK_SYNC_ENABLED.
