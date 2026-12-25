@@ -54,6 +54,10 @@ type PromptDoc = { text: string; mentions: { kind: 'tag' | 'period' | 'category'
 `direction` vaut `all` par défaut (y compris pour les cartes déjà enregistrées), `in` conserve les montants strictement positifs et `out` les montants strictement négatifs; les montants nuls ne sont inclus que dans `all`. Les champs de filtre contiennent des identifiants (categories, comptes, beneficiaires) ou des tags normalises. Un identifiant ou tag inconnu renvoie UNKNOWN_TAG ou VALIDATION.
 
 ## ActualClient (lecture seule, sauf synchronisation bancaire à J12)
+
+L'adaptateur accepte `ACTUAL_API_KEY` comme jeton de session ou
+`ACTUAL_PASSWORD` comme mot de passe serveur. Si les deux sont renseignés,
+la clé API est prioritaire. `ACTUAL_SYNC_ID` reste obligatoire.
 ```ts
 interface ActualClient {
   listAccounts(): Promise<Account[]>;

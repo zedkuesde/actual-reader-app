@@ -23,7 +23,17 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J15 | Correctifs après test réel | Fusionné dans dev | #22 | 2026-12-11 | PR #22 fusionnée en squash après réussite de la CI GitHub. |
 | J16 | Apports simplifiés | Fusionné dans dev | #26 | 2026-12-25 | PR fusionnée en squash après réussite de la CI. |
 | J17 | Confirmation des virements | Fusionné dans dev | #27 | 2026-12-25 | PR fusionnée en squash après réussite de la CI. |
-| J18 | Préparation du déploiement sous /reader | PR ouverte | #28 | 2026-12-25 | CI GitHub verte. |
+| J18 | Préparation du déploiement sous /reader | Fusionné dans dev | #28 | 2026-12-25 | PR fusionnée en squash après réussite de la CI. |
+| J19 | Clé API Actual dédiée | PR ouverte | #29 | 2026-12-25 | CI GitHub verte. |
+
+## J19 - Clé API Actual dédiée
+
+- [x] [AUTO] Accepter une clé API Actual comme authentification du SDK.
+- [x] [AUTO] Conserver la compatibilité avec le mot de passe serveur.
+- [x] [AUTO] Tester les deux modes avec le SDK simulé et vérifier la construction.
+- [x] [AUTO] Lint, types, 92 tests avec couverture, build, 3 parcours navigateur et Docker réussis.
+- [x] [AUTO] Vérifier la CI GitHub sur la PR #29.
+- [ ] [HUMAIN] Créer la clé du budget dans Actual et renseigner le Sync ID dans le fichier privé.
 
 ## J18 - Déploiement sous /reader
 
