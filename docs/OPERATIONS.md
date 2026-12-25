@@ -138,3 +138,5 @@ sudo systemctl start actual-reader-backup.service
 3. Effectuer une mise à jour d'essai puis forcer un rollback.
 4. Vérifier que le timer est actif et que la première sauvegarde est présente.
 5. Valider le déclenchement d'une synchronisation bancaire réelle et le renouvellement du consentement.
+
+À l'ouverture, l'application vérifie la dernière synchronisation bancaire réussie. Après 36 heures, elle la relance si `BANK_SYNC_ENABLED=true`. La date bancaire est enregistrée séparément de la synchronisation locale. En cas d'échec ou de désactivation, l'interface le signale.

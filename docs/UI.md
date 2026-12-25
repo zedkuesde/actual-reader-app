@@ -22,3 +22,7 @@ Parametres (salaires, regle), contribution du mois, depenses communes (ajout, pa
 
 ## Etats communs
 Chargement (squelette), erreur lisible avec bouton Reessayer, mode DEMO signale par un bandeau.
+
+## Apports (J16)
+
+L'écran initial Couple affiche les virements du mois civil suivant, le ratio salarial en anneau et une fenêtre de modification des salaires. Le budget retenu est modifiable et le détail des moyennes s'ouvre sur demande. Les avances personnelles du mois courant peuvent être ajoutées ou supprimées. Le suivi historique des dépenses reste accessible dans une section repliée.
