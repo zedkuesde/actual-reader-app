@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import type {
   FastifyInstance,
@@ -7,37 +8,52 @@ import type {
 import { z } from 'zod';
 import {
   apportsSettingsSchema,
-  apportsSummarySchema,
+  budgetInputSchema,
   calculateApports,
+  nextApportsMonth,
+  parisDate,
+  personalExpenseInputSchema,
+  personalExpenseSchema,
 } from '../../../shared/src/apports.ts';
 import { ActualService } from '../actual/actual-service.ts';
 
-const querySchema = z.strictObject({
-  deduct: z.enum(['true', 'false']).default('false'),
-});
-const settingsRowSchema = z.strictObject({ value: z.string() });
-function sendError(
-  reply: FastifyReply,
-  status: number,
-  code: string,
-  message: string,
-) {
-  return reply.code(status).send({ error: { code, message } });
-}
-const publicErrors = {
+const errors = {
   VALIDATION: {
     status: 400,
     message: 'Les paramètres des apports sont invalides.',
   },
   NOT_FOUND: {
     status: 404,
-    message: 'Le compte ou une catégorie des apports est introuvable.',
+    message: 'Le compte, la catégorie ou la dépense est introuvable.',
   },
   ACTUAL_UNAVAILABLE: {
     status: 503,
     message: 'Les données du couple sont momentanément indisponibles.',
   },
 } as const;
+function sendError(reply: FastifyReply, code: keyof typeof errors) {
+  return reply
+    .code(errors[code].status)
+    .send({ error: { code, message: errors[code].message } });
+}
+const valueRow = z.object({ value: z.string() });
+const expenseRow = z.object({
+  id: z.string(),
+  date: z.string(),
+  amount_cents: z.number(),
+  payer: z.string(),
+  category_id: z.string(),
+});
+function parseExpense(row: unknown) {
+  const item = expenseRow.parse(row);
+  return personalExpenseSchema.parse({
+    id: item.id,
+    date: item.date,
+    amountCents: item.amount_cents,
+    payer: item.payer,
+    categoryId: item.category_id,
+  });
+}
 
 export function registerApportsRoutes(
   app: FastifyInstance,
@@ -49,119 +65,148 @@ export function registerApportsRoutes(
   const upsert = db.prepare(
     "INSERT INTO settings (key, value) VALUES ('apports', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
   );
+  const readValue = db.prepare('SELECT value FROM settings WHERE key = ?');
+  const writeValue = db.prepare(
+    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+  );
   function getSettings() {
     const row = select.get();
     return row === undefined
       ? null
-      : apportsSettingsSchema.parse(
-          JSON.parse(settingsRowSchema.parse(row).value),
-        );
+      : apportsSettingsSchema.parse(JSON.parse(valueRow.parse(row).value));
   }
   const onError: RouteShorthandOptions = {
     errorHandler(error, _request, reply) {
-      const code =
-        error.statusCode && error.statusCode >= 400 && error.statusCode < 500
-          ? 'VALIDATION'
-          : 'ACTUAL_UNAVAILABLE';
       return sendError(
         reply,
-        publicErrors[code].status,
-        code,
-        publicErrors[code].message,
+        error.statusCode && error.statusCode >= 400 && error.statusCode < 500
+          ? 'VALIDATION'
+          : 'ACTUAL_UNAVAILABLE',
       );
     },
   };
   app.get('/api/apports/settings', onError, () => getSettings());
   app.put('/api/apports/settings', onError, async (request, reply) => {
     const parsed = apportsSettingsSchema.safeParse(request.body);
-    if (!parsed.success)
-      return sendError(
-        reply,
-        400,
-        'VALIDATION',
-        publicErrors.VALIDATION.message,
-      );
-    try {
-      const [accounts, categories] = await Promise.all([
-        actual.listAccounts(),
-        actual.listCategories(),
-      ]);
-      const ids = new Set(categories.map(({ id }) => id));
-      if (
-        !accounts.some(({ id }) => id === parsed.data.commonAccountId) ||
-        !ids.has(parsed.data.incomeCategoryAId ?? '') ||
-        !ids.has(parsed.data.incomeCategoryBId ?? '') ||
-        parsed.data.incomeCategoryAId === parsed.data.incomeCategoryBId ||
-        parsed.data.excludedCategoryIds.some((id) => !ids.has(id))
-      )
-        return sendError(
-          reply,
-          404,
-          'NOT_FOUND',
-          publicErrors.NOT_FOUND.message,
-        );
-      upsert.run(JSON.stringify(parsed.data));
-      return getSettings();
-    } catch {
-      return sendError(
-        reply,
-        503,
-        'ACTUAL_UNAVAILABLE',
-        publicErrors.ACTUAL_UNAVAILABLE.message,
-      );
-    }
+    if (!parsed.success) return sendError(reply, 'VALIDATION');
+    const [accounts, categories] = await Promise.all([
+      actual.listAccounts(),
+      actual.listCategories(),
+    ]);
+    const ids = new Set(categories.map(({ id }) => id));
+    const {
+      commonAccountId,
+      incomeCategoryAId,
+      incomeCategoryBId,
+      excludedCategoryIds,
+    } = parsed.data;
+    if (
+      !accounts.some(({ id }) => id === commonAccountId) ||
+      (incomeCategoryAId !== null && !ids.has(incomeCategoryAId)) ||
+      (incomeCategoryBId !== null && !ids.has(incomeCategoryBId)) ||
+      excludedCategoryIds.some((id) => !ids.has(id))
+    )
+      return sendError(reply, 'NOT_FOUND');
+    upsert.run(JSON.stringify(parsed.data));
+    return getSettings();
   });
-  app.get('/api/apports/summary', onError, async (request, reply) => {
-    const query = querySchema.safeParse(request.query);
-    if (!query.success)
-      return sendError(
-        reply,
-        400,
-        'VALIDATION',
-        publicErrors.VALIDATION.message,
+  app.put('/api/apports/budget', onError, (request, reply) => {
+    const parsed = budgetInputSchema.safeParse(request.body);
+    if (!parsed.success || parsed.data.month !== nextApportsMonth(now()))
+      return sendError(reply, 'VALIDATION');
+    writeValue.run(
+      `apports_budget_${parsed.data.month}`,
+      JSON.stringify(parsed.data.totalCents),
+    );
+    return parsed.data;
+  });
+  app.post(
+    '/api/apports/personal-expenses',
+    onError,
+    async (request, reply) => {
+      const parsed = personalExpenseInputSchema.safeParse(request.body);
+      const today = parisDate(now());
+      if (
+        !parsed.success ||
+        parsed.data.date.slice(0, 7) !== today.slice(0, 7) ||
+        parsed.data.date > today
+      )
+        return sendError(reply, 'VALIDATION');
+      const categories = await actual.listCategories();
+      if (!categories.some(({ id }) => id === parsed.data.categoryId))
+        return sendError(reply, 'NOT_FOUND');
+      const item = { id: randomUUID(), ...parsed.data };
+      db.prepare(
+        'INSERT INTO personal_expenses (id, date, amount_cents, payer, category_id) VALUES (?, ?, ?, ?, ?)',
+      ).run(item.id, item.date, item.amountCents, item.payer, item.categoryId);
+      return reply.code(201).send(item);
+    },
+  );
+  app.delete(
+    '/api/apports/personal-expenses/:id',
+    onError,
+    (request, reply) => {
+      const params = z
+        .object({ id: z.string().uuid() })
+        .safeParse(request.params);
+      if (!params.success) return sendError(reply, 'VALIDATION');
+      const row = db
+        .prepare('SELECT * FROM personal_expenses WHERE id = ?')
+        .get(params.data.id);
+      if (
+        !row ||
+        parseExpense(row).date.slice(0, 7) !== parisDate(now()).slice(0, 7)
+      )
+        return sendError(reply, 'NOT_FOUND');
+      db.prepare('DELETE FROM personal_expenses WHERE id = ?').run(
+        params.data.id,
       );
+      return { deleted: true };
+    },
+  );
+  app.get('/api/apports/summary', onError, async (_request, reply) => {
     const settings = getSettings();
-    if (!settings)
-      return sendError(reply, 404, 'NOT_FOUND', publicErrors.NOT_FOUND.message);
-    try {
-      const today = new Intl.DateTimeFormat('sv-SE', {
-        timeZone: 'Europe/Paris',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }).format(now());
-      const month = today.slice(0, 7);
-      const date = new Date(`${today}T12:00:00+01:00`);
-      const range = {
-        start: `${Number(month.slice(0, 4)) - 1}-${month.slice(5, 7)}-01`,
-        end: today,
-      };
-      const [transactions, categories, balanceCents] = await Promise.all([
-        actual.listTransactions(range),
-        actual.listCategories(),
-        actual.getAccountBalance(settings.commonAccountId!, today),
-      ]);
-      const flat = transactions.flatMap((transaction) =>
-        transaction.subtransactions?.length
-          ? transaction.subtransactions
-          : [transaction],
-      );
-      const summary = calculateApports({
-        settings,
-        transactions: flat,
-        categories,
-        balanceCents,
-        today: date,
-        deduct: query.data.deduct === 'true',
-      });
-      return apportsSummarySchema.parse(summary);
-    } catch {
-      return sendError(
-        reply,
-        503,
-        'ACTUAL_UNAVAILABLE',
-        publicErrors.ACTUAL_UNAVAILABLE.message,
-      );
-    }
+    if (!settings?.commonAccountId) return sendError(reply, 'NOT_FOUND');
+    const today = now();
+    const current = parisDate(today).slice(0, 7);
+    const [year, month] = current.split('-').map(Number);
+    const start = new Date(Date.UTC(year, month - 4, 1))
+      .toISOString()
+      .slice(0, 10);
+    const end = new Date(Date.UTC(year, month - 1, 0))
+      .toISOString()
+      .slice(0, 10);
+    const [transactions, categories] = await Promise.all([
+      actual.listTransactions({ start, end }),
+      actual.listCategories(),
+    ]);
+    const flat = transactions.flatMap((transaction) =>
+      transaction.subtransactions?.length
+        ? transaction.subtransactions
+        : [transaction],
+    );
+    const expenses = db
+      .prepare(
+        'SELECT * FROM personal_expenses WHERE date LIKE ? ORDER BY date DESC, id',
+      )
+      .all(`${current}-%`)
+      .map(parseExpense);
+    const budget = readValue.get(`apports_budget_${nextApportsMonth(today)}`);
+    const budgetCents = budget
+      ? z
+          .number()
+          .int()
+          .nonnegative()
+          .nullable()
+          .parse(JSON.parse(valueRow.parse(budget).value))
+      : null;
+    return calculateApports({
+      settings,
+      transactions: flat,
+      categories,
+      personalExpenses: expenses,
+      budgetCents,
+      today,
+    });
   });
 }
