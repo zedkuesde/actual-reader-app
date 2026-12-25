@@ -57,7 +57,7 @@ export function setConsentDate(db: Database.Database, date: string) {
 
 export class SyncScheduler {
   private timer?: ReturnType<typeof setInterval>;
-  private active?: Promise<void>;
+  private active?: Promise<boolean>;
   private stopped = false;
 
   constructor(
@@ -76,11 +76,35 @@ export class SyncScheduler {
 
   runNow() {
     if (this.active) return this.active;
-    if (this.stopped) return Promise.resolve();
+    if (this.stopped) return Promise.resolve(false);
     this.active = this.runLogged().finally(() => {
       this.active = undefined;
     });
     return this.active;
+  }
+
+  async refreshOnOpen() {
+    const now = this.now();
+    const bankRow = this.db
+      .prepare("SELECT value FROM settings WHERE key = 'bank_sync_at'")
+      .get();
+    const bankDate = bankRow
+      ? z.object({ value: z.string() }).parse(bankRow).value
+      : null;
+    const age = this.bankSyncEnabled
+      ? bankDate === null
+        ? null
+        : (now.getTime() - Date.parse(bankDate)) / 3_600_000
+      : syncStatus(this.db, now).lastSyncAgeHours;
+    if (age !== null && Number.isFinite(age) && age >= 0 && age <= 36)
+      return this.bankSyncEnabled
+        ? ('fresh' as const)
+        : ('bank_disabled' as const);
+    const success = await this.runNow();
+    if (!success) return 'failed' as const;
+    return this.bankSyncEnabled
+      ? ('synced' as const)
+      : ('bank_disabled' as const);
   }
 
   private async runLogged() {
@@ -110,6 +134,14 @@ export class SyncScheduler {
           Math.max(0, Math.round(performance.now() - startedMs)),
           id,
         );
+      if (this.bankSyncEnabled) {
+        this.db
+          .prepare(
+            "INSERT INTO settings (key, value) VALUES ('bank_sync_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+          )
+          .run(this.now().toISOString());
+      }
+      return true;
     } catch {
       if (id !== undefined) {
         try {
@@ -127,6 +159,7 @@ export class SyncScheduler {
           // A database failure must not create an unhandled timer rejection.
         }
       }
+      return false;
     }
   }
 

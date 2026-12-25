@@ -83,7 +83,9 @@ test('daily sync refreshes Actual while bank sync is disabled', async () => {
     await scheduler.runNow();
     expect(runBankSync).not.toHaveBeenCalled();
     expect(sync).toHaveBeenCalledTimes(1);
-    expect(db.prepare('SELECT status, added_count FROM sync_log').get()).toEqual({
+    expect(
+      db.prepare('SELECT status, added_count FROM sync_log').get(),
+    ).toEqual({
       status: 'success',
       added_count: 0,
     });
@@ -130,7 +132,9 @@ test('a sync failure is journaled without exposing internal error text', async (
   );
   try {
     await scheduler.runNow();
-    expect(db.prepare('SELECT status, details, added_count FROM sync_log').get()).toEqual({
+    expect(
+      db.prepare('SELECT status, details, added_count FROM sync_log').get(),
+    ).toEqual({
       status: 'failed',
       details: 'Synchronisation indisponible',
       added_count: 0,
@@ -170,7 +174,9 @@ test('a post-bank sync failure keeps the added count and releases Actual queue',
   try {
     await scheduler.runNow();
     expect(calls).toEqual(['bank', 'sync']);
-    expect(db.prepare('SELECT status, added_count FROM sync_log').get()).toEqual({
+    expect(
+      db.prepare('SELECT status, added_count FROM sync_log').get(),
+    ).toEqual({
       status: 'failed',
       added_count: 2,
     });
@@ -178,6 +184,32 @@ test('a post-bank sync failure keeps the added count and releases Actual queue',
     expect(calls).toEqual(['bank', 'sync', 'sync']);
   } finally {
     await scheduler.stop();
+    await actual.close();
+    db.close();
+  }
+});
+
+test('opening refreshes stale bank data only when enabled and tracks bank freshness separately', async () => {
+  const db = openAppDatabase(':memory:');
+  const fake = new FakeActualClient();
+  const actual = new ActualService(() => fake);
+  const time = new Date('2026-12-06T12:00:00Z');
+  const bank = vi.fn(async () => ({ added: 0 }));
+  fake.runBankSync = bank;
+  const disabled = new SyncScheduler(db, actual, () => time, false);
+  const enabled = new SyncScheduler(db, actual, () => time, true);
+  try {
+    expect(await disabled.refreshOnOpen()).toBe('bank_disabled');
+    expect(bank).not.toHaveBeenCalled();
+    expect(await enabled.refreshOnOpen()).toBe('synced');
+    expect(await enabled.refreshOnOpen()).toBe('fresh');
+    expect(bank).toHaveBeenCalledTimes(1);
+    time.setTime(time.getTime() + 37 * 3_600_000);
+    bank.mockRejectedValueOnce(new Error('private detail'));
+    expect(await enabled.refreshOnOpen()).toBe('failed');
+  } finally {
+    await disabled.stop();
+    await enabled.stop();
     await actual.close();
     db.close();
   }

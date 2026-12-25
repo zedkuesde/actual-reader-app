@@ -90,6 +90,9 @@ export async function buildApp({
     bankSyncEnabledSchema.parse(process.env.BANK_SYNC_ENABLED) === 'true';
   const scheduler = new SyncScheduler(db, actual, now, bankSyncEnabled);
   scheduler.start();
+  app.post('/api/sync/on-open', async () => ({
+    status: await scheduler.refreshOnOpen(),
+  }));
   app.get('/healthz', async () => ({ status: 'ok' }));
   app.get('/readyz', async (_request, reply) => {
     let dbReady: boolean;
