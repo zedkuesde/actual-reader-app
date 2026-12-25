@@ -22,7 +22,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J14 | Apports du couple | Fusionne dans dev | #21 | 2026-12-11 | CI GitHub verte; fusion squash prévue après validation de cette mise à jour. |
 | J15 | Correctifs après test réel | Fusionné dans dev | #22 | 2026-12-11 | PR #22 fusionnée en squash après réussite de la CI GitHub. |
 | J16 | Apports simplifiés | Fusionné dans dev | #26 | 2026-12-25 | PR fusionnée en squash après réussite de la CI. |
-| J17 | Confirmation des virements | En cours | - | 2026-12-25 | Vérifications locales réussies. |
+| J17 | Confirmation des virements | PR ouverte | #27 | 2026-12-25 | CI GitHub verte. |
 
 ## J17 - Confirmation des virements
 
@@ -30,7 +30,7 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 - [x] [AUTO] Afficher le montant confirmé et tout écart après modification des apports.
 - [x] [AUTO] Vérifier la synchronisation à l’ouverture avec les clients simulés.
 - [x] [AUTO] Lint, types, 89 tests avec couverture, build, 3 parcours navigateur et Docker réussis.
-- [ ] [AUTO] CI GitHub verte sur la PR.
+- [x] [AUTO] CI GitHub verte sur la PR #27.
 - [ ] [HUMAIN] Vérifier la synchronisation et le déploiement sur le VPS.
 
 ## J16 - Apports simplifiés
