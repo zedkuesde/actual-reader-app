@@ -309,6 +309,41 @@
       .preview {
         margin-block: 1.1rem;
       }
+      .salary-ratio,
+      .transfer-amounts {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+      .partner-a {
+        color: #237b96;
+        font-weight: 650;
+      }
+      .partner-b {
+        color: #a34573;
+        font-weight: 650;
+      }
+      .transfer-amounts > p {
+        flex: 1 1 10rem;
+        padding: 0.8rem;
+        border: 1px solid #dfe7f3;
+        border-radius: 0.6rem;
+      }
+      .transfer-amounts span {
+        display: block;
+        font-size: 1.5rem;
+        font-weight: 700;
+      }
+      dialog:not(.transaction-panel) {
+        border: 1px solid #c9d4e4;
+        border-radius: 0.9rem;
+        color: #172338;
+        width: min(90%, 26rem);
+      }
+      dialog::backdrop {
+        background: #17233880;
+      }
       .card[data-clickable] {
         cursor: pointer;
       }
