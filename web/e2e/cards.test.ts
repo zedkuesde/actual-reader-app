@@ -60,6 +60,7 @@ test('gérer les cartes et épingler une question depuis le tableau de bord', as
     await expect(page.getByText('Mode démo')).toBeVisible();
     await page.reload();
     await expect(page.getByText('Mode démo')).toBeVisible();
+    await page.getByRole('button', { name: 'Tableau de bord' }).click();
     await page.getByRole('button', { name: 'Ajouter une carte' }).click();
     await page.getByRole('textbox', { name: 'Titre' }).fill('Carte fictive');
     const prompt = page.getByRole('textbox', { name: 'Prompt', exact: true });

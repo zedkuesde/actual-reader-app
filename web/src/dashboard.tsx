@@ -158,7 +158,7 @@ async function askQuestion(question: string, signal: AbortSignal) {
 
 async function coupleRequest<T>(
   path: string,
-  method: 'GET' | 'PUT' | 'POST',
+  method: 'GET' | 'PUT' | 'POST' | 'DELETE',
   schema: z.ZodType<T>,
   body?: unknown,
   signal?: AbortSignal,
@@ -827,7 +827,9 @@ function LoginForm({ onLogin }: { onLogin: () => void }) {
 
 function App() {
   const [cards, setCards] = useState<Card[]>();
-  const [couple, setCouple] = useState<{ transaction?: ExpenseTransaction }>();
+  const [couple, setCouple] = useState<
+    { transaction?: ExpenseTransaction } | undefined
+  >({});
   const [transactions, setTransactions] = useState<TransactionSelection>();
   const [editor, setEditor] = useState<{ card: Card | null }>();
   const [demo, setDemo] = useState(false);
@@ -836,12 +838,13 @@ function App() {
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [needsLogin, setNeedsLogin] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<string>();
 
   useEffect(() => {
     function sessionLost() {
       setCards(undefined);
       setEditor(undefined);
-      setCouple(undefined);
+      setCouple({});
       setTransactions(undefined);
       setDemo(false);
       setNeedsLogin(true);
@@ -859,7 +862,34 @@ function App() {
         cards: await parseResponse(response, cardsSchema),
         demo: response.headers.get('X-Actual-Reader-Demo') === 'true',
       }))
-      .then((data) => {
+      .then(async (data) => {
+        if (controller.signal.aborted) return;
+        try {
+          const result = await parseResponse(
+            await request(
+              '/api/sync/on-open',
+              'POST',
+              undefined,
+              controller.signal,
+            ),
+            z.object({
+              status: z.enum(['fresh', 'synced', 'failed', 'bank_disabled']),
+            }),
+          );
+          if (!controller.signal.aborted)
+            setSyncNotice(
+              result.status === 'failed'
+                ? 'La synchronisation a échoué. Les données peuvent être anciennes.'
+                : result.status === 'bank_disabled'
+                  ? 'La synchronisation bancaire est désactivée sur le serveur.'
+                  : undefined,
+            );
+        } catch {
+          if (!controller.signal.aborted)
+            setSyncNotice(
+              'Impossible de vérifier la synchronisation bancaire.',
+            );
+        }
         if (controller.signal.aborted) return;
         setCards(data.cards);
         setDemo(data.demo);
@@ -980,6 +1010,11 @@ function App() {
                     : 'Données synchronisées'}
               </span>
             )}
+            {syncNotice && (
+              <span className="sync-status stale" role="status">
+                {syncNotice}
+              </span>
+            )}
             {cards && (
               <button
                 disabled={busy}
@@ -1007,7 +1042,18 @@ function App() {
                 : `Le consentement bancaire expire dans ${readiness.consentDaysLeft} jours.`}
             </p>
           )}
-        {couple ? (
+        {couple && !cards ? (
+          error ? (
+            <p role="alert">
+              {error}{' '}
+              <button onClick={() => setAttempt((value) => value + 1)}>
+                Réessayer
+              </button>
+            </p>
+          ) : (
+            <p role="status">Chargement des apports…</p>
+          )
+        ) : couple ? (
           <Couple
             transaction={couple.transaction}
             dashboard={() => setCouple(undefined)}

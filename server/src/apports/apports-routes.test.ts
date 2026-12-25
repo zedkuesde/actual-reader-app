@@ -81,12 +81,12 @@ test('persists apports settings, shares salaries with J11, and returns a calcula
     ).toBe(200);
     expect((await inject('/api/apports/settings')).json()).toEqual(settings);
     expect((await inject('/api/couple/settings')).json()).toBeNull();
-    const result = await inject('/api/apports/summary?deduct=false');
+    const result = await inject('/api/apports/summary');
     expect(result.statusCode).toBe(200);
     expect(result.json()).toMatchObject({
-      month: '2025-03',
+      month: '2025-04',
       averageMonths: 3,
-      totalCents: 150_000,
+      averageCents: 150_000,
       due: { aCents: 100_000, bCents: 50_000 },
     });
     expect(
@@ -98,9 +98,55 @@ test('persists apports settings, shares salaries with J11, and returns a calcula
         })
       ).statusCode,
     ).toBe(404);
+    const expense = await inject({
+      method: 'POST',
+      url: '/api/apports/personal-expenses',
+      payload: {
+        date: '2025-03-05',
+        amountCents: 6000,
+        payer: 'A',
+        categoryId: 'demo-groceries',
+      },
+    });
+    expect(expense.statusCode).toBe(201);
+    expect((await inject('/api/apports/summary')).json()).toMatchObject({
+      due: { aCents: 98_000, bCents: 52_000 },
+    });
     expect(
-      (await inject('/api/apports/summary?deduct=perhaps')).statusCode,
+      (
+        await inject({
+          method: 'DELETE',
+          url: `/api/apports/personal-expenses/${expense.json().id}`,
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await inject({
+          method: 'POST',
+          url: '/api/apports/personal-expenses',
+          payload: {
+            date: '2025-02-28',
+            amountCents: 6000,
+            payer: 'A',
+            categoryId: 'demo-groceries',
+          },
+        })
+      ).statusCode,
     ).toBe(400);
+    expect(
+      (
+        await inject({
+          method: 'PUT',
+          url: '/api/apports/budget',
+          payload: { month: '2025-04', totalCents: 120_000 },
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect((await inject('/api/apports/summary')).json()).toMatchObject({
+      overridden: true,
+      budgetCents: 120_000,
+    });
   } finally {
     await app.close();
   }

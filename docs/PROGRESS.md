@@ -21,6 +21,18 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J13 | Ecriture controlee (optionnel) | A faire | - | - | Sur demande |
 | J14 | Apports du couple | Fusionne dans dev | #21 | 2026-12-11 | CI GitHub verte; fusion squash prévue après validation de cette mise à jour. |
 | J15 | Correctifs après test réel | Fusionné dans dev | #22 | 2026-12-11 | PR #22 fusionnée en squash après réussite de la CI GitHub. |
+| J16 | Apports simplifiés | PR ouverte | #26 | 2026-12-25 | CI GitHub verte. |
+
+## J16 - Apports simplifiés
+
+- [x] [AUTO] Calculer les apports du mois civil suivant sans solde bancaire.
+- [x] [AUTO] Conserver la moyenne des dépenses modifiable et le détail par catégorie.
+- [x] [AUTO] Enregistrer les avances personnelles ponctuelles du mois et appliquer le ratio salarial.
+- [x] [AUTO] Afficher le ratio et modifier les salaires enregistrés dans une fenêtre.
+- [x] [AUTO] Déclencher la synchronisation à l’ouverture si les données sont anciennes, avec le consentement bancaire existant.
+- [x] [AUTO] Lint, types, 88 tests, couverture, build, 3 parcours navigateur et build Docker réussis localement.
+- [x] [AUTO] CI GitHub verte sur la PR #26.
+- [ ] [HUMAIN] Vérifier la répartition et la synchronisation bancaire sur le budget réel.
 
 ## J15 - Correctifs après test réel
 
@@ -192,6 +204,9 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J15   | Créer un utilisateur et vérifier les messages des cas d'échec. | Non  |
 
 ## Decisions
+
+- J16 : cibler toujours le mois civil suivant à Paris. Une avance personnelle du mois courant transfère la part de l'autre personne vers le payeur dans les virements suivants. Aucun solde ni versement passé ne réduit le budget.
+- J16 : conserver la moyenne sur les mois disponibles des trois derniers mois civils et enregistrer le budget manuel par mois cible. La synchronisation bancaire reste soumise à BANK_SYNC_ENABLED.
 
 - J1 : audit npm non bloquant selon le cahier des charges du jalon. Le niveau high devient bloquant au J5 selon SECURITY.md.
 - J1 : la commande Playwright cible `web/e2e`, où les parcours seront ajoutés au J4.

@@ -1,0 +1,17 @@
+.git
+.agents
+.aws
+.codex
+.actual-cache*
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/dist
+**/*.sqlite*
+**/*.budget*
+**/*.pem
+**/*.key
+playwright-report
+test-results
+coverage

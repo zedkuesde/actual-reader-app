@@ -127,3 +127,9 @@ Derriere ENABLE_WRITE=true : suggestion de tags ou categories, validation manuel
 
 ## 9. Exigences transverses
 Securite : docs/SECURITY.md. Tests : docs/TESTING.md. Exploitation : docs/OPERATIONS.md. Journaux sans libelles ni montants. Documentation a jour a chaque jalon, de facon breve.
+
+### J16 - Apports simplifiés
+
+[AUTO] L'écran initial présente les virements du mois civil suivant selon les salaires. La moyenne des trois derniers mois civils disponibles est modifiable pour ce mois, avec détail par catégorie sur demande. Le solde bancaire est ignoré. Une avance personnelle pour une dépense commune du mois courant ajuste les virements selon le ratio. Les salaires sont modifiables dans une fenêtre et conservés. À l'ouverture, les données bancaires périmées sont synchronisées si le consentement serveur est activé.
+
+[HUMAIN] Vérifier les montants et la synchronisation sur le budget réel.
