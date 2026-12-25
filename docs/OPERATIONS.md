@@ -42,6 +42,13 @@ Laisser `BANK_SYNC_ENABLED=false` jusqu'à validation du consentement bancaire.
 Ne jamais committer ce fichier. La commande OpenSSL affiche un secret à copier
 dans `SESSION_SECRET`.
 
+Actual accepte `ACTUAL_API_KEY` à la place de `ACTUAL_PASSWORD`. Dans le
+budget, créer une clé depuis Paramètres → Général → Sécurité → Clés API, puis
+conserver la clé dans le fichier privé. Le `ACTUAL_SYNC_ID` se trouve dans
+les paramètres avancés du budget. Pour utiliser la clé, laisser
+`ACTUAL_PASSWORD` vide. Si le budget est chiffré, renseigner aussi
+`ACTUAL_E2E_PASSWORD`.
+
 Lancer Compose depuis le même terminal, avec les chemins absolus suivants.
 
 ```bash
