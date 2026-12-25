@@ -34,6 +34,21 @@ export const budgetInputSchema = z.strictObject({
   month: monthSchema,
   totalCents: cents.nullable(),
 });
+export const transferInputSchema = z.strictObject({
+  month: monthSchema,
+  person: z.enum(['A', 'B']),
+  expectedDueCents: amountCentsSchema.nullable(),
+});
+const transferStatusSchema = z.strictObject({
+  confirmedCents: amountCentsSchema.nullable(),
+  confirmedAt: z.iso.datetime().nullable(),
+  remainingCents: amountCentsSchema,
+});
+export const transferConfirmationSchema = z.strictObject({
+  person: z.enum(['A', 'B']),
+  amountCents: amountCentsSchema,
+  confirmedAt: z.iso.datetime(),
+});
 const amounts = z.strictObject({
   aCents: amountCentsSchema,
   bCents: amountCentsSchema,
@@ -59,11 +74,16 @@ export const apportsSummarySchema = z.strictObject({
     }),
   ),
   personalExpenses: personalExpensesSchema,
+  transfers: z.strictObject({
+    a: transferStatusSchema,
+    b: transferStatusSchema,
+  }),
 });
 
 export type ApportsSettings = z.infer<typeof apportsSettingsSchema>;
 export type ApportsSummary = z.infer<typeof apportsSummarySchema>;
 export type PersonalExpense = z.infer<typeof personalExpenseSchema>;
+export type TransferConfirmation = z.infer<typeof transferConfirmationSchema>;
 export type ApportsTransaction = {
   date: string;
   amountCents: number;
@@ -104,6 +124,7 @@ export function calculateApports(input: {
   categories: { id: string; name: string }[];
   personalExpenses: PersonalExpense[];
   budgetCents: number | null;
+  confirmations?: TransferConfirmation[];
   today: Date;
 }): ApportsSummary {
   const { settings } = input;
@@ -167,6 +188,16 @@ export function calculateApports(input: {
     }
   }
   const bBp = Number((salaryB * 10_000n) / totalSalary);
+  const transferStatus = (person: 'A' | 'B', due: bigint) => {
+    const confirmation = input.confirmations?.find(
+      (item) => item.person === person,
+    );
+    return {
+      confirmedCents: confirmation?.amountCents ?? null,
+      confirmedAt: confirmation?.confirmedAt ?? null,
+      remainingCents: Number(due - BigInt(confirmation?.amountCents ?? 0)),
+    };
+  };
   return apportsSummarySchema.parse({
     month: nextApportsMonth(input.today),
     ratio: { aBp: 10_000 - bBp, bBp },
@@ -179,5 +210,9 @@ export function calculateApports(input: {
     due: asAmounts(base.a + adjustmentA, base.b + adjustmentB),
     detail,
     personalExpenses,
+    transfers: {
+      a: transferStatus('A', base.a + adjustmentA),
+      b: transferStatus('B', base.b + adjustmentB),
+    },
   });
 }
