@@ -4,6 +4,7 @@ import {
   getCategories,
   getCategoryGroups,
   getTransactions,
+  init,
 } from '@actual-app/api';
 
 const calls = vi.hoisted(() => [] as string[]);
@@ -33,6 +34,38 @@ vi.mock('@actual-app/api', () => ({
 }));
 
 import { SdkActualClient } from './sdk-client.ts';
+
+test('uses a budget API key as the session token when configured', async () => {
+  const client = new SdkActualClient({
+    ACTUAL_SERVER_URL: 'http://actual.test',
+    ACTUAL_API_KEY: 'synthetic-key',
+    ACTUAL_SYNC_ID: 'synthetic-budget',
+  });
+  try {
+    await client.sync();
+    expect(init).toHaveBeenCalledWith(
+      expect.objectContaining({
+        serverURL: 'http://actual.test',
+        sessionToken: 'synthetic-key',
+      }),
+    );
+    expect(vi.mocked(init).mock.calls[0][0]).not.toHaveProperty('password');
+  } finally {
+    await client.close();
+  }
+});
+
+test('requires a password or a budget API key', () => {
+  expect(
+    () =>
+      new SdkActualClient({
+        ACTUAL_SERVER_URL: 'http://actual.test',
+        ACTUAL_PASSWORD: '',
+        ACTUAL_API_KEY: '',
+        ACTUAL_SYNC_ID: 'synthetic-budget',
+      }),
+  ).toThrow();
+});
 
 afterEach(() => {
   calls.length = 0;

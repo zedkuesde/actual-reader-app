@@ -30,14 +30,22 @@ import type {
   RawTransaction,
 } from '../../../shared/src/actual.ts';
 
-const configSchema = z.object({
-  ACTUAL_SERVER_URL: z.url({ protocol: /^https?$/ }),
-  ACTUAL_PASSWORD: z.string().min(1),
-  ACTUAL_SYNC_ID: z.string().min(1),
-  ACTUAL_E2E_PASSWORD: z.string().optional(),
-  DATA_DIR: z.string().min(1).default('.'),
-  ACTUAL_ACCOUNT_IDS: z.string().optional(),
-});
+const configSchema = z
+  .object({
+    ACTUAL_SERVER_URL: z.url({ protocol: /^https?$/ }),
+    ACTUAL_PASSWORD: z.string().optional(),
+    ACTUAL_API_KEY: z.string().optional(),
+    ACTUAL_SYNC_ID: z.string().min(1),
+    ACTUAL_E2E_PASSWORD: z.string().optional(),
+    DATA_DIR: z.string().min(1).default('.'),
+    ACTUAL_ACCOUNT_IDS: z.string().optional(),
+  })
+  .refine(
+    (config) => Boolean(config.ACTUAL_API_KEY || config.ACTUAL_PASSWORD),
+    {
+      message: 'Actual authentication is required',
+    },
+  );
 
 const sdkAccountSchema = z.object({
   id: identifierSchema,
@@ -229,12 +237,16 @@ export class SdkActualClient implements ActualClient {
       const dataDir = resolve(this.config.DATA_DIR, '.actual-cache');
       await mkdir(dataDir, { recursive: true, mode: 0o700 });
       try {
-        await init({
+        const connection = {
           dataDir,
           serverURL: this.config.ACTUAL_SERVER_URL,
-          password: this.config.ACTUAL_PASSWORD,
           verbose: false,
-        });
+        };
+        await init(
+          this.config.ACTUAL_API_KEY
+            ? { ...connection, sessionToken: this.config.ACTUAL_API_KEY }
+            : { ...connection, password: this.config.ACTUAL_PASSWORD! },
+        );
         const password = this.config.ACTUAL_E2E_PASSWORD || undefined;
         await downloadBudget(this.config.ACTUAL_SYNC_ID, { password });
         this.opened = true;
