@@ -14,7 +14,7 @@ RUN npm ci
 COPY server/src/ server/src/
 COPY shared/src/ shared/src/
 COPY fixtures/ fixtures/
-COPY web/index.html web/
+COPY web/index.html web/vite.config.mjs web/
 COPY web/src/ web/src/
 RUN npm run build \
     && find dist -type f -name '*.test.js' -delete \

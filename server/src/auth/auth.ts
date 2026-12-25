@@ -18,8 +18,7 @@ const loginAttempts = 5;
 const rateWindowMs = 60 * 1000;
 const rateRequests = 120;
 const rateCapacity = 4096;
-const cookieName = '__Host-actual-reader';
-const cookieAttributes = 'Path=/; HttpOnly; Secure; SameSite=Strict';
+const cookiePathSchema = z.string().regex(/^(?:\/|(?:\/[A-Za-z0-9_-]+)+)$/);
 const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const secretSchema = z.string().regex(/^[0-9a-f]{64}$/i);
 const hostSchema = z.string().regex(/^[A-Za-z0-9.:[\]-]+$/);
@@ -90,19 +89,6 @@ export function resolveSessionSecret(value = process.env.SESSION_SECRET) {
   if (!parsed.success)
     throw new Error('SESSION_SECRET must contain 64 hexadecimal characters');
   return Buffer.from(parsed.data, 'hex');
-}
-
-function sessionCookie(value: string, seconds: number) {
-  return `${cookieName}=${value}; ${cookieAttributes}; Max-Age=${seconds}`;
-}
-
-function readCookie(request: FastifyRequest) {
-  const prefix = `${cookieName}=`;
-  const entry = request.headers.cookie
-    ?.split(';')
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(prefix));
-  return tokenSchema.safeParse(entry?.slice(prefix.length)).data;
 }
 
 function validLoginOrigin(
@@ -218,6 +204,22 @@ export function installAuth(
   secret: Buffer,
   { now, loginProtocol, webRoot }: AuthOptions,
 ) {
+  const cookiePath = cookiePathSchema.parse(
+    process.env.SESSION_COOKIE_PATH ?? '/',
+  );
+  const cookieName =
+    cookiePath === '/' ? '__Host-actual-reader' : '__Secure-actual-reader';
+  function sessionCookie(value: string, seconds: number) {
+    return `${cookieName}=${value}; Path=${cookiePath}; HttpOnly; Secure; SameSite=Strict; Max-Age=${seconds}`;
+  }
+  function readCookie(request: FastifyRequest) {
+    const prefix = `${cookieName}=`;
+    const entry = request.headers.cookie
+      ?.split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(prefix));
+    return tokenSchema.safeParse(entry?.slice(prefix.length)).data;
+  }
   const csp = contentSecurityPolicy(
     webRoot ? join(webRoot, 'index.html') : undefined,
   );

@@ -121,7 +121,8 @@ async function request(
     const headers = new Headers();
     if (body !== undefined) headers.set('content-type', 'application/json');
     if (method !== 'GET' && csrfToken) headers.set('x-csrf-token', csrfToken);
-    response = await fetch(path, {
+    const appRoot = new URL('.', window.location.href);
+    response = await fetch(new URL(path.slice(1), appRoot), {
       method,
       signal,
       credentials: 'same-origin',
