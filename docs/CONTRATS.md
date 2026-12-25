@@ -33,6 +33,7 @@ Un tag est un # precede du debut de la note ou d'un espace, suivi de [a-z0-9][a-
   - GET/PUT /api/apports/settings lit ou enregistre les paramètres validés par `apportsSettingsSchema`. GET renvoie `null` avant configuration. Les anciens champs Income et cycle restent lisibles pour compatibilité.
   - GET /api/apports/summary renvoie `apportsSummarySchema` pour le mois civil suivant, sans lecture du solde.
   - PUT /api/apports/budget reçoit et renvoie `{ month, totalCents }` pour le mois suivant. `null` rétablit la moyenne automatique.
+  - PUT /api/apports/transfers reçoit `{ month, person: 'A' | 'B', expectedDueCents }`. Le serveur vérifie le montant dû avant de confirmer et renvoie `{ confirmed: true }`. Une valeur `null` annule la confirmation. Un montant devenu différent renvoie 409. Le résumé expose `transfers.a` et `transfers.b` avec `confirmedCents`, `confirmedAt` et `remainingCents`.
   - POST /api/apports/personal-expenses reçoit `{ date, amountCents, payer, categoryId }` et renvoie l'avance créée avec son `id`. La date appartient au mois courant et ne dépasse pas aujourd'hui. DELETE /api/apports/personal-expenses/:id supprime une avance du mois courant et renvoie `{ deleted: true }`.
   - POST /api/sync/on-open vérifie la fraîcheur et renvoie `{ status: 'fresh' | 'synced' | 'failed' | 'bank_disabled' }`. La synchronisation bancaire exige `BANK_SYNC_ENABLED=true`.
 

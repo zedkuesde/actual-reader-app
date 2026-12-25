@@ -3,8 +3,30 @@ import { FakeActualClient } from '../actual/fake-actual-client.ts';
 import { ActualService } from '../actual/actual-service.ts';
 import { openAppDatabase } from '../cards/card-routes.ts';
 import { SyncScheduler, setConsentDate, syncStatus } from './sync-service.ts';
+import {
+  authenticatedInject,
+  makeTestApp,
+} from '../../../fixtures/test-session.ts';
 
 afterEach(() => vi.restoreAllMocks());
+
+test('opening the app synchronizes the fake bank once and reports freshness', async () => {
+  vi.stubEnv('BANK_SYNC_ENABLED', 'true');
+  const fake = new FakeActualClient();
+  const bank = vi.fn(async () => ({ added: 2 }));
+  fake.runBankSync = bank;
+  const app = await makeTestApp({ makeActualClient: () => fake });
+  try {
+    const inject = await authenticatedInject(app);
+    const open = () => inject({ method: 'POST', url: '/api/sync/on-open' });
+    expect((await open()).json()).toEqual({ status: 'synced' });
+    expect((await open()).json()).toEqual({ status: 'fresh' });
+    expect(bank).toHaveBeenCalledTimes(1);
+  } finally {
+    await app.close();
+    vi.unstubAllEnvs();
+  }
+});
 
 test('daily sync records success, serializes duplicate triggers, and stop waits for it', async () => {
   const db = openAppDatabase(':memory:');
