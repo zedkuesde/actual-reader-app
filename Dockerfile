@@ -35,6 +35,7 @@ COPY --from=build /app/node_modules/ node_modules/
 COPY --from=build /app/dist/ dist/
 COPY --from=build /app/web/dist/ web/dist/
 COPY server/migrations/ server/migrations/
+RUN chmod a+r package.json package-lock.json server/migrations/*.sql
 
 USER node
 EXPOSE 3000
