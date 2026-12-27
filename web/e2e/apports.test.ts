@@ -102,7 +102,7 @@ test('configure les apports et ajuste le budget et les avances personnelles', as
   }
 });
 
-test('Couple retire la contribution mensuelle et mène au tableau de bord pour suivre une dépense', async ({
+test('Couple masque le suivi historique des dépenses et remboursements', async ({
   page,
 }) => {
   const directory = await mkdtemp(join(tmpdir(), 'actual-reader-couple-'));
@@ -129,11 +129,13 @@ test('Couple retire la contribution mensuelle et mène au tableau de bord pour s
     await page.getByRole('button', { name: 'Couple', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Couple' })).toBeVisible();
     await expect(page.getByText('Contribution mensuelle')).toHaveCount(0);
-    await page.getByText('Suivi des dépenses et remboursements').click();
     await expect(
-      page.getByText(/dépenses communes et remboursements/),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Suivre une dépense' }).click();
+      page.getByText('Suivi des dépenses et remboursements'),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Suivre une dépense' }),
+    ).toHaveCount(0);
+    await page.getByRole('button', { name: 'Tableau de bord' }).click();
     await expect(
       page.getByRole('button', { name: 'Tableau de bord' }),
     ).toHaveAttribute('aria-current', 'page');
