@@ -25,14 +25,14 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J17 | Confirmation des virements | Fusionné dans dev | #27 | 2026-12-25 | PR fusionnée en squash après réussite de la CI. |
 | J18 | Préparation du déploiement sous /reader | Fusionné dans dev | #28 | 2026-12-25 | PR fusionnée en squash après réussite de la CI. |
 | J19 | Clé API Actual dédiée | Fusionné dans dev | #29 | 2026-12-25 | PR fusionnée en squash après réussite de la CI. |
-| J20 | Permissions de l’image Docker | En cours | - | 2026-12-25 | Plan ci-dessous. |
+| J20 | Permissions de l’image Docker | PR ouverte | #30 | 2026-12-25 | CI GitHub verte. |
 
 ## J20 - Permissions de l’image Docker
 
 - [x] [AUTO] Rendre les fichiers de démarrage et migrations lisibles par l’utilisateur non privilégié.
 - [x] [AUTO] Vérifier le démarrage de l’image dans un conteneur isolé en CI.
 - [x] [AUTO] Lint, types, 92 tests avec couverture, build, 3 parcours navigateur et démarrage Docker isolé réussis.
-- [ ] [AUTO] Vérifier la CI GitHub.
+- [x] [AUTO] Vérifier la CI GitHub sur la PR #30.
 
 ## J19 - Clé API Actual dédiée
 
