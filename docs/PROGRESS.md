@@ -25,7 +25,15 @@ Statuts : A faire / En cours / PR ouverte / Fusionne dans dev / Bloque.
 | J17 | Confirmation des virements | Fusionné dans dev | #27 | 2026-12-25 | PR fusionnée en squash après réussite de la CI. |
 | J18 | Préparation du déploiement sous /reader | Fusionné dans dev | #28 | 2026-12-25 | PR fusionnée en squash après réussite de la CI. |
 | J19 | Clé API Actual dédiée | Fusionné dans dev | #29 | 2026-12-25 | PR fusionnée en squash après réussite de la CI. |
-| J20 | Permissions de l’image Docker | PR ouverte | #30 | 2026-12-25 | CI GitHub verte. |
+| J20 | Permissions de l’image Docker | Fusionné dans dev | #30 | 2026-12-25 | PR fusionnée en squash après réussite de la CI. |
+| J21 | Masquer le suivi historique | PR ouverte | #31 | 2026-12-27 | CI GitHub verte. |
+
+## J21 - Masquer le suivi historique
+
+- [x] [AUTO] Masquer le suivi historique dans Couple et son accès depuis les transactions.
+- [x] [AUTO] Conserver les avances personnelles dans Apports et les données existantes.
+- [x] [AUTO] Lint, types, 92 tests avec couverture, build, 3 parcours navigateur et Docker réussis.
+- [x] [AUTO] CI GitHub verte sur la PR #31.
 
 ## J20 - Permissions de l’image Docker
 

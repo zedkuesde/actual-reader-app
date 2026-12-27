@@ -199,20 +199,13 @@ test('gérer les cartes et épingler une question depuis le tableau de bord', as
     await page.keyboard.press('Escape');
 
     await pinned.getByRole('button', { name: 'Voir les transactions' }).click();
-    await transactions
-      .getByRole('row')
-      .filter({ hasText: '2025-01-31' })
-      .getByRole('button', { name: 'Suivre cette dépense' })
-      .click();
     await expect(
-      page.getByRole('heading', { name: 'Couple', exact: true }),
-    ).toBeFocused();
-    await expect(page.getByLabel('Part de Lucas (%)')).toBeVisible();
-    await page.getByRole('button', { name: 'Enregistrer la dépense' }).click();
-    await expect(
-      page.getByText('Cette transaction est enregistrée.'),
+      transactions.getByRole('row').filter({ hasText: '2025-01-31' }),
     ).toBeVisible();
-    await expect(page.getByText(/Payé par Lucas/)).toBeVisible();
+    await expect(
+      transactions.getByRole('button', { name: 'Suivre cette dépense' }),
+    ).toHaveCount(0);
+    await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(

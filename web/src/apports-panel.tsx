@@ -26,11 +26,9 @@ type Request = <T>(
 export function ApportsPanel({
   request,
   formatCents,
-  onNames,
 }: {
   request: Request;
   formatCents: (amount: number) => string;
-  onNames: (names: { nameA: string; nameB: string }) => void;
 }) {
   const [settings, setSettings] = useState<ApportsSettings | null>();
   const [summary, setSummary] = useState<ApportsSummary>();
@@ -62,10 +60,6 @@ export function ApportsPanel({
       .then(async ([saved, nextAccounts, nextCategories]) => {
         if (signal.aborted) return;
         setSettings(saved);
-        onNames({
-          nameA: saved?.nameA ?? 'Lucas',
-          nameB: saved?.nameB ?? 'Mathilde',
-        });
         setAccounts(nextAccounts);
         setCategories(nextCategories);
         setSummary(undefined);
@@ -90,7 +84,7 @@ export function ApportsPanel({
           );
       });
     return () => controller.abort();
-  }, [request, onNames, attempt]);
+  }, [request, attempt]);
 
   useEffect(() => {
     if (modal && !dialog.current?.open) dialog.current?.showModal();
