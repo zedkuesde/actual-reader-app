@@ -47,7 +47,6 @@ import type { TransactionSort } from '../../shared/src/transactions.ts';
 import type { MentionCatalog } from './prompt-editor.tsx';
 import { AskPanel } from './ask-panel.tsx';
 import { Couple } from './couple.tsx';
-import type { ExpenseTransaction } from './couple.tsx';
 import { TransactionPanel } from './transaction-panel.tsx';
 import type { TransactionSelection } from './transaction-panel.tsx';
 
@@ -828,9 +827,7 @@ function LoginForm({ onLogin }: { onLogin: () => void }) {
 
 function App() {
   const [cards, setCards] = useState<Card[]>();
-  const [couple, setCouple] = useState<
-    { transaction?: ExpenseTransaction } | undefined
-  >({});
+  const [couple, setCouple] = useState<true | undefined>(true);
   const [transactions, setTransactions] = useState<TransactionSelection>();
   const [editor, setEditor] = useState<{ card: Card | null }>();
   const [demo, setDemo] = useState(false);
@@ -845,7 +842,7 @@ function App() {
     function sessionLost() {
       setCards(undefined);
       setEditor(undefined);
-      setCouple({});
+      setCouple(true);
       setTransactions(undefined);
       setDemo(false);
       setNeedsLogin(true);
@@ -994,7 +991,7 @@ function App() {
               aria-current={couple ? 'page' : undefined}
               onClick={() => {
                 setEditor(undefined);
-                setCouple({});
+                setCouple(true);
               }}
             >
               Couple
@@ -1056,8 +1053,6 @@ function App() {
           )
         ) : couple ? (
           <Couple
-            transaction={couple.transaction}
-            dashboard={() => setCouple(undefined)}
             formatCents={(amount) => formatValue(amount, 'sum')}
             request={coupleRequest}
           />
@@ -1209,10 +1204,6 @@ function App() {
           load={loadTransactions}
           format={formatValue}
           onClose={() => setTransactions(undefined)}
-          onPickExpense={(transaction) => {
-            setTransactions(undefined);
-            setCouple({ transaction });
-          }}
         />
       )}
     </>
